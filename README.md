@@ -26,8 +26,8 @@ Other releases (Japan's *Rockman 8*, Europe) are not what this is made from and 
 
 ## Status
 
-Seen in runs with no window, driven by the input recordings in `games/megaman8/movies/`. Nobody has
-played it in a window or listened to it yet.
+Played in a window on Windows through the opening stage, where it runs well. Everything else here
+is from runs with no window, driven by the input recordings in `games/megaman8/movies/`.
 
 | | |
 | --- | --- |
@@ -36,7 +36,8 @@ played it in a window or listened to it yet.
 | Title and menus | The title screen and the weapon menu look right. |
 | The game | The opening stage plays: running, jumping, shooting, enemies, scrolling, the life bar. Not seen past it. |
 | Translation | Every block those runs reach is translated; the toolkit's check finds the translated code and the interpreter the same for 9,000 frames, and two runs alike. |
-| Sound | Comes out through the movies, the title and the stage. Not listened to. |
+| Sound | Comes out through the movies, the title and the stage. Not checked against a console. |
+| Widescreen | Optional (`--widescreen`, or the Display page of the menu that Esc opens). The title and the stages fill a 16:9 picture: see below. |
 
 Known to be missing in the toolkit, and asked for by this game:
 
@@ -49,8 +50,29 @@ Added to the toolkit for this game, and not in satrecomp's own repository yet:
   documented and from what this game's tables hold; it has not been compared with a console or with
   the toolkit's reference build.
 
-Not looked at yet: saves, the CD audio track, the picture drawn by the graphics card, every stage
-after the first.
+- Widescreen without a 3D floor (2026-12-10): a game can say a 2D scene is wide, the margins fit a
+  picture 320 dots across, and a polygon the game clears the sprite framebuffer with is widened.
+
+A pull request for vertical cell scroll is open at satrecomp
+([#49](https://github.com/tmcleroy/satrecomp/pull/49)). The widescreen change has not been offered.
+
+Not looked at yet: saves, the CD audio track, every stage after the first.
+
+### Widescreen
+
+The first code here that is about the game itself (`games/megaman8/src/`). A stage is drawn on three
+of the VDP2's scroll screens; every frame the game draws the 22 columns of 16-dot tiles that a 4:3
+picture shows of each. With a wide picture this port draws the seven more columns that the sides
+show, the same way, and tells the toolkit the scene is wide. With a 4:3 picture none of it runs.
+
+Seen so far, in the opening stage only:
+
+- The tiles, the backgrounds and the sprites fill the picture. The title screen is wide too.
+- Movies and the weapon menu keep to 4:3, with black at the sides.
+- The life bar stays where it is in the 4:3 picture.
+- At the ends of a stage the side beyond it is black: the camera stops where a 4:3 picture needs it to.
+- Not looked at: where enemies appear and go (they may do so inside the wider picture), rooms the
+  camera is locked in, and every other stage.
 
 ## Building
 
@@ -92,8 +114,8 @@ to `build/megaman8/`. Both are made from the game and are never committed.
 
 | Path | What |
 | --- | --- |
-| `games/megaman8/` | `game.cfg` (the disc this is made from) and `movies/` (input recordings for the checks) |
-| `satrecomp/` | A copy of the toolkit, made by its `tools/sync-toolkit.sh`. Never changed here: changes go to a clone of the toolkit's repository and are copied in. `satrecomp/COMMIT` says which commit it is: at present satrecomp `0a17107` and one commit on top of it (vertical cell scroll) that is not in satrecomp's repository yet. |
+| `games/megaman8/` | `game.cfg` (the disc this is made from), `movies/` (input recordings for the checks) and `src/` (what has been found out about the game's code, and the widescreen) |
+| `satrecomp/` | A copy of the toolkit, made by its `tools/sync-toolkit.sh`. Never changed here: changes go to a clone of the toolkit's repository and are copied in. `satrecomp/COMMIT` says which commit it is: at present satrecomp `0a17107` and two commits on top of it (vertical cell scroll, widescreen without a 3D floor) that are not in satrecomp's repository yet. |
 | `tools/dev.py` | The build steps for a system without make |
 
 ## License
