@@ -7,12 +7,14 @@
 namespace launcher_view {
 enum class Page { Home, Options, Controls, Build, All };
 // Control numbers the view knows: the pages' buttons, and the ones it shows, hides or draws in a way of their own.
-enum Command { Play = 1, Cancel = 103, ChooseDisc = 106, BuildGame = 109, Status = 150, Home = 210, Options, Controls, Build };
+enum Command { Play = 1, Cancel = 103, ChooseDisc = 106, BuildGame = 109, InstallUser = 116, InstallHere = 117, Status = 150,
+               Home = 210, Options, Controls, Build };
 
 struct State {
     bool has_disc = false;  // a disc image is chosen and its file is there
     bool current = false;   // the game is built from this launcher's sources
     bool preparing = false; // a setup is running
+    bool choosing = false;  // a new launcher, asking where it is to live (Install, or this folder)
     double progress = -1;   // of the setup, 0 to 1; negative: none to show
     std::wstring heading, detail; // the two lines on the Home page
 };

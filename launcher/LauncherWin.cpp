@@ -2,7 +2,9 @@
 // Mega Man 8 Recomp's Windows launcher: one program that carries the port's sources, has the game built from the
 // player's own disc on their PC (scripts/prepare_windows.ps1), and starts it. Nothing of the game is in it.
 //
-// Everything it writes is in one folder: Data beside the program, or the folder RecompLauncher names.
+// Everything it writes is in one folder: Data beside the program (Portable), %LOCALAPPDATA%\Mega Man 8 Recomp for the
+// program installed for this Windows user (Standard: WindowsInstall.h), or the folder RecompLauncher names. A new
+// launcher with no Data beside it asks which on its Home page.
 //
 //   Data/Source/<16 digits>/         the sources, unpacked (the digits: of the archive this program carries)
 //   Data/Tools/                      the build tools, if this PC had none to share
@@ -11,22 +13,29 @@
 //   Data/launcher.ini                the disc chosen and the options of the Options page
 //   Data/settings.ini, Data/saves/   the game's own settings and its saves
 //   Data/logs/                       setup.log and play.log
+//   Data/Updater/                    WinSparkle.dll, its license and updates.ini (WindowsUpdates.h)
 //
 // With no arguments it opens its window. For RecompLauncher and for scripts:
 //
 //   --prepare-content [--game=DISC] [--rebuild]   build; `progress <0..1> <text>` lines on standard output
 //   --play [--game=DISC] [--fullscreen|--windowed] [--aspect=16:9|4:3]
-//          [--smooth-motion=menu|off|120|180|240] [--psx-disc=DISC]      start the game and wait for it
+//          [--smooth-motion=menu|off|120|180|240] [--vsync=off|on]
+//          [--scaling=menu|sharp|whole|smooth]
+//          [--psx-disc=DISC]                     start the game and wait for it
 //   --screenshot PREFIX [PERCENT] [building]      draw each page into PREFIX-<page>.png; no window is shown
 //   --selftest PREFIX DISC                        set the game up from DISC as a click on Choose disc does, with
 //                                                 no window shown, and draw PREFIX-building.png and PREFIX-done.png
 //   DISC                                          open the window and set the game up from this disc image
+//   --install                                     install for this Windows user (Standard), with no window
+//   --check-release, --apply-update               the launcher's own update check and install (not under RecompLauncher)
 //
 // Adapted from the launcher of Command Mission Recomp (github.com/desmou/MMXCMRecomp, GPL-3.0-only), by the same
 // maintainer.
 #define WIN32_LEAN_AND_MEAN
 #include "LauncherView.h"
 #include "WindowsBundle.h"
+#include "WindowsInstall.h"
+#include "WindowsUpdates.h"
 #include "channel.h"
 #include <algorithm>
 #include <commdlg.h>
@@ -46,12 +55,14 @@ namespace view = launcher_view;
 using view::Page;
 namespace {
 constexpr int id_readme = 101, id_log = 102, id_rebuild = 107, id_folder = 108, id_smooth = 113, id_widescreen = 114,
-              id_fullscreen = 115, id_psx = 120, id_psx_clear = 121, id_other_disc = 151;
+              id_fullscreen = 115, id_psx = 120, id_psx_clear = 121, id_other_disc = 151, id_update = 122, id_auto_update = 123;
 
 struct Options {
     fs::path disc, psx_disc;
     bool widescreen = false, fullscreen = false;
     int smooth = -1; // smooth motion: -1 as the game's menu has it, 0 off, 1 to 3 pictures in between
+    // (for --play alone, not kept; -1: as settings.ini has it) VSync: 0 off, 1 on. Scaling: 0 sharp, 1 whole pixels, 2 smooth
+    int vsync = -1, scaling = -1;
 };
 // The last lines of a setup's log.
 struct Tail {
@@ -61,11 +72,13 @@ struct Tail {
 
 fs::path data, source, installations, root, region, logs, log_path, pending_disc;
 bool managed, previous, pretend_building, cancelled, quiet;
+// (choosing: a new launcher with no Data beside it, which asks where it is to live; reserved: an update may close it)
+bool standard_mode, choosing, reserved;
 Options options;
 Tail latest;
 HWND main_window, status, play_button, choose_disc, build_button, cancel_button;
 HWND widescreen, fullscreen, smooth, psx_label, psx_choose, psx_clear;
-HWND rebuild, other_disc, log_button, disc_label, data_label;
+HWND rebuild, other_disc, log_button, disc_label, data_label, update_button, auto_update, update_note, folder_button, readme_button;
 HANDLE child = nullptr, setup_job = nullptr;
 bool preparing = false;
 
@@ -110,7 +123,9 @@ void paths() {
         tools = data / L"cache/tools";
     } else {
         const fs::path chosen = env(L"MM8_DATA"); // (a test's own folder)
-        data = chosen.empty() ? app / L"Data" : fs::absolute(chosen).make_preferred();
+        standard_mode = chosen.empty() && install::is_standard(bundle::executable());
+        data = !chosen.empty() ? fs::absolute(chosen).make_preferred() : standard_mode ? install::standard_data() : app / L"Data";
+        choosing = chosen.empty() && !standard_mode && !fs::exists(data);
         source = data / L"Source" / digits;
         tools = data / L"Tools";
     }
@@ -121,6 +136,7 @@ void paths() {
     if (env(L"MM8_TOOL_CACHE").empty() && !SetEnvironmentVariableW(L"MM8_TOOL_CACHE", tools.c_str()))
         throw std::runtime_error("Cannot set the build tools folder.");
     if (fs::is_regular_file(logs / L"setup.log")) log_path = logs / L"setup.log";
+    updates::set_location(data, managed);
 }
 
 fs::path game_program(const fs::path& where) { return where / L"native" / MM8_GAME_EXE_W; }
@@ -298,7 +314,11 @@ std::vector<std::wstring> game(const Options& o) {
                                    L"saves\\backup.bin", L"--settings", L"settings.ini"};
     if (o.widescreen) args.emplace_back(L"--widescreen");
     if (o.fullscreen) args.emplace_back(L"--fullscreen");
-    if (o.smooth >= 0) args.insert(args.end(), {L"--features", L"smooth_motion=" + std::to_wstring(o.smooth)});
+    std::wstring features;
+    if (o.smooth >= 0) features += L",smooth_motion=" + std::to_wstring(o.smooth);
+    if (o.vsync >= 0) features += L",display_vsync=" + std::to_wstring(o.vsync);
+    if (o.scaling >= 0) features += L",display_scaling=" + std::to_wstring(o.scaling);
+    if (!features.empty()) args.insert(args.end(), {L"--features", features.substr(1)});
     // (the game shows the PlayStation disc's movies when this names one: games/megaman8/src/movies.cpp)
     std::error_code ec;
     const bool psx = !o.psx_disc.empty() && fs::exists(o.psx_disc, ec);
@@ -418,6 +438,12 @@ int play(const std::vector<std::wstring>& args) {
         else if (arg == L"--smooth-motion=120") o.smooth = 1;
         else if (arg == L"--smooth-motion=180") o.smooth = 2;
         else if (arg == L"--smooth-motion=240") o.smooth = 3;
+        else if (arg == L"--scaling=menu") o.scaling = -1;
+        else if (arg == L"--scaling=sharp") o.scaling = 0;
+        else if (arg == L"--scaling=whole") o.scaling = 1;
+        else if (arg == L"--scaling=smooth") o.scaling = 2;
+        else if (arg == L"--vsync=off") o.vsync = 0;
+        else if (arg == L"--vsync=on") o.vsync = 1;
         else throw std::runtime_error("Unsupported Play option. Review your launch options.");
     }
     start(game(o), false);
@@ -453,14 +479,20 @@ void show_options() {
 void refresh(const wchar_t* message = nullptr) {
     const bool disc = have_disc(options), now = built(region), running = child != nullptr;
     const bool building = (running && preparing) || pretend_building;
-    const bool idle = !running;
+    const bool idle = !running && !choosing; // (nothing is written before the launcher knows where it lives)
     view::State s;
     s.has_disc = disc;
     s.current = now;
     s.preparing = building;
+    s.choosing = choosing;
     const std::wstring disc_text = options.disc.wstring();
     std::wstring line;
-    if (building) {
+    if (choosing) {
+        s.heading = L"Where should it live?";
+        s.detail = L"Install for this Windows user, or keep everything in this folder";
+        line = L"Install adds a Start menu shortcut and keeps the game and saves in your Windows profile. Keep it here puts "
+               L"a Data folder beside this program, with the game and saves in it.";
+    } else if (building) {
         s.progress = std::max(0.0, latest.fraction);
         s.heading = L"Building the game";
         s.detail = latest.label.empty() ? L"Starting" : latest.label;
@@ -499,11 +531,16 @@ void refresh(const wchar_t* message = nullptr) {
     EnableWindow(psx_clear, idle && !options.psx_disc.empty());
     EnableWindow(rebuild, idle && disc);
     EnableWindow(other_disc, idle);
+    EnableWindow(folder_button, !choosing);
+    EnableWindow(readme_button, !choosing);
     EnableWindow(log_button, !log_path.empty());
     set_text(psx_label, options.psx_disc.empty() ? L"None chosen: the Saturn disc's movies are shown."
                                                  : options.psx_disc.wstring());
     set_text(disc_label, L"Disc:  " + (options.disc.empty() ? std::wstring(L"none chosen") : disc_text));
     set_text(data_label, L"Data:  " + data.wstring());
+    EnableWindow(update_button, idle && updates::configured());
+    EnableWindow(auto_update, !choosing && updates::configured());
+    SendMessageW(auto_update, BM_SETCHECK, updates::automatic() ? BST_CHECKED : BST_UNCHECKED, 0);
     view::set_state(s);
 }
 
@@ -580,6 +617,8 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             choose_disc = view::button(Page::All, L"Choose disc…", view::ChooseDisc, 28, 204, 265, 49);
             build_button = view::button(Page::All, L"Build game", view::BuildGame, 28, 204, 265, 49);
             cancel_button = view::button(Page::All, L"Cancel setup", view::Cancel, 28, 261, 265, 29);
+            view::button(Page::All, L"Install", view::InstallUser, 28, 204, 265, 49);
+            view::button(Page::All, L"Keep it in this folder", view::InstallHere, 28, 261, 265, 29);
             view::button(Page::All, L"Home", view::Home, 28, 306, 265, 34);
             view::button(Page::All, L"Options", view::Options, 28, 343, 265, 34);
             view::button(Page::All, L"Controls", view::Controls, 28, 380, 265, 34);
@@ -617,12 +656,18 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             rebuild = view::button(Page::Build, L"Build again", id_rebuild, 375, 128, 270, 38);
             other_disc = view::button(Page::Build, L"Choose another disc…", id_other_disc, 653, 128, 285, 38);
             log_button = view::button(Page::Build, L"Open log", id_log, 375, 178, 270, 38);
-            view::button(Page::Build, L"Open Data folder", id_folder, 653, 178, 285, 38);
-            view::button(Page::Build, L"Read me", id_readme, 375, 228, 270, 38);
+            folder_button = view::button(Page::Build, L"Open Data folder", id_folder, 653, 178, 285, 38);
+            readme_button = view::button(Page::Build, L"Read me", id_readme, 375, 228, 270, 38);
             disc_label = view::label(Page::Build, L"", 376, 286, 560, 22, true);
             data_label = view::label(Page::Build, L"", 376, 310, 560, 22, true);
             view::label(Page::Build, L"Version " MM8_VERSION_W L"   ·   build " MM8_RUNTIME_ID_W, 376, 344, 560, 22);
-            view::label(Page::Build, MM8_DISCLAIMER_W, 376, 384, 560, 66);
+            update_button = view::button(Page::Build, L"Check for updates", id_update, 653, 228, 285, 38);
+            auto_update = view::checkbox(Page::Build, L"Check for updates once a day", id_auto_update, 376, 370, 270);
+            update_note = view::label(Page::Build,
+                                      managed ? L"RecompLauncher keeps this up to date."
+                                      : updates::configured() ? L"" : L"This build does not update itself.",
+                                      657, 373, 280, 22);
+            view::label(Page::Build, MM8_DISCLAIMER_W, 376, 410, 560, 66);
             show_options();
             view::layout();
             refresh();
@@ -689,9 +734,28 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 CloseHandle(setup_job); // (ends the setup and every tool it started)
                 setup_job = nullptr;
             }
+            if (choosing && (id == id_readme || id == id_folder)) return 0;
             if (id == id_readme) {
                 bundle::unpack_support(source);
                 open_text(h, source / L"README.md");
+            }
+            if (id == view::InstallUser && choosing) {
+                const fs::path program = install::install_standard();
+                install::open(program, pending_disc.wstring());
+                DestroyWindow(h);
+                return 0;
+            }
+            if (id == view::InstallHere && choosing) {
+                fs::create_directories(data);
+                choosing = false;
+                refresh();
+                PostMessageW(h, WM_APP + 1, 0, 0);
+                return 0;
+            }
+            if (id == id_update && !child) updates::check(h, true);
+            if (id == id_auto_update && HIWORD(wp) == BN_CLICKED) {
+                updates::set_automatic(SendMessageW(auto_update, BM_GETCHECK, 0, 0) == BST_CHECKED);
+                if (!updates::automatic()) updates::cancel();
             }
             if (id == id_log && !log_path.empty()) open_text(h, log_path);
             if (id == id_folder) {
@@ -722,8 +786,18 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
         case WM_APP + 1:
+            if (choosing) return 0; // (the disc waits for the answer)
             if (!pending_disc.empty()) click(view::ChooseDisc, pending_disc);
             pending_disc.clear();
+            if (!quiet) updates::check(h, false); // (once a day at most, as the player has it)
+            return 0;
+        case updates::reserve_install:
+            // (an update may close the launcher, but not while the game runs or is being built)
+            if (child || !updates::owns_check(static_cast<DWORD>(wp))) return FALSE;
+            reserved = true;
+            return TRUE;
+        case updates::installer_started:
+            if (reserved && updates::owns_check(static_cast<DWORD>(wp))) DestroyWindow(h);
             return 0;
         case WM_COPYDATA: {
             // (a second launcher of this folder, started with a disc image, hands it to this one)
@@ -764,6 +838,7 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             DestroyWindow(h);
             return 0;
         case WM_DESTROY:
+            updates::cancel();
             view::destroy();
             if (setup_job) {
                 CloseHandle(setup_job);
@@ -870,6 +945,21 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         options = read_options();
         previous = !built(region) && other_builds(false);
         if (command) {
+            if (managed && (args[0] == L"--apply-update" || args[0] == L"--check-release" || args[0] == L"--install")) {
+                std::fprintf(stdout, "RecompLauncher installs and updates this game.\n");
+                return 2;
+            }
+            if (args.size() == 4 && args[0] == L"--apply-update" && fs::path(args[1]).is_absolute()) {
+                install::replace(args[1], std::stoul(args[2]), std::stoul(args[3]));
+                install::open(args[1]);
+                return 0;
+            }
+            if (args.size() == 1 && args[0] == L"--install") {
+                std::printf("%s\n", utf8(install::install_standard().wstring()).c_str());
+                return 0;
+            }
+            if (args.size() == 4 && args[0] == L"--check-release")
+                return updates::worker(reinterpret_cast<HWND>(std::stoull(args[1])), args[2] == L"manual", std::stoul(args[3]));
             if (args[0] == L"--prepare-content") return prepare_content(args);
             if (args[0] == L"--play") return play(args);
             if (args[0] == L"--screenshot") return screenshots(instance, args);
@@ -921,8 +1011,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         }
         return 0;
     } catch (const std::exception& e) {
-        // (a command's caller reads what went wrong; a player sees it)
-        if (command) {
+        // (a command's caller reads what went wrong; a player sees it, an update's install included)
+        if (command && args[0] != L"--apply-update") {
             std::fprintf(stdout, "%s\n", e.what());
             std::fflush(stdout);
         } else

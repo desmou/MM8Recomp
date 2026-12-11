@@ -217,8 +217,12 @@ bool active(int id) {
     return (id == Home && page == Page::Home) || (id == Options && page == Page::Options) ||
            (id == Controls && page == Page::Controls) || (id == Build && page == Page::Build);
 }
-bool primary_button(int id) { return id == Play || id == ChooseDisc || id == BuildGame; }
+bool primary_button(int id) { return id == Play || id == ChooseDisc || id == BuildGame || id == InstallUser; }
 bool visible(const Element& e) {
+    if (e.id == InstallUser || e.id == InstallHere)
+        return state.choosing;
+    if (state.choosing && (e.id == Play || e.id == BuildGame || e.id == ChooseDisc))
+        return false;
     if (e.id == Play)
         return state.has_disc && state.current;
     if (e.id == BuildGame)
@@ -540,7 +544,7 @@ Page current_page() { return page; }
 void set_state(const State& next) {
     // (a setup's progress comes several times a second: only what changed is drawn again)
     const bool same_controls = next.has_disc == state.has_disc && next.current == state.current &&
-                               next.preparing == state.preparing;
+                               next.preparing == state.preparing && next.choosing == state.choosing;
     const bool same_words = next.heading == state.heading && next.detail == state.detail && next.progress == state.progress;
     state = next;
     if (!same_controls)
