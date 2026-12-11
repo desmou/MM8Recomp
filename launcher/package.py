@@ -8,7 +8,8 @@ What goes into the program is the files git tracks here (as they are in the work
 player's build or the Read me button needs: scripts/, tools/dev.py, games/, satrecomp/ (without its
 Android part), launcher/, docs/ and the documents at the top. Nothing made from a game can be among
 them: git ignores those, tools/audit.sh checks the tracked files, and this script refuses the file
-types again. The result is written to dist/<version>-<sixteen digits of the sources' hash>/.
+types again. The result is written to dist/<version>-<sixteen digits of the sources' hash>/: the
+program, and for RecompLauncher a zip of it with recomplauncher.json beside it (docs/LAUNCHER.md).
 
 The packaging steps (a zip of sources as a resource, checked again in the linked program) follow
 those of Command Mission Recomp (github.com/desmou/MMXCMRecomp, GPL-3.0-only), by the same
@@ -35,6 +36,7 @@ import launcher_icon  # noqa: E402
 import build_windows  # noqa: E402  (what a player's build is made from: SOURCES)
 
 WINDOWS_EXE = "Mega-Man-8-Recomp-Windows-x64.exe"
+PROFILE = "recomplauncher.json"  # (what RecompLauncher reads: it goes beside the program in the release zip)
 FOLDERS = ("scripts/", "games/", "satrecomp/", "launcher/", "docs/")
 FILES = {"tools/dev.py", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md", "CONTRIBUTING.md", "VERSION"}
 LEFT_OUT = ("satrecomp/android/",)
@@ -156,6 +158,19 @@ def windows_resources(binary, resource_type=10):
     return result
 
 
+def launcher_profile(root, source):
+    """recomplauncher.json, refused if it no longer names this program or the folder this build is made in."""
+    data = (root / PROFILE).read_bytes()
+    profile = json.loads(data)
+    region = "{data}/Installations/" + runtime_revision(source) + "/" + game_cfg(source)["disc_product"] + "/"
+    done = [region + "ready", region + f"native/{build_windows.GAME}.exe"]
+    if (profile["start"]["program"] != [WINDOWS_EXE] or profile["prepare"]["program"] != [WINDOWS_EXE]
+            or profile["prepare"]["done"] != done):
+        raise ValueError(f"{PROFILE} is behind this build: its start and prepare program must be {WINDOWS_EXE}, "
+                         f"and its prepare.done {json.dumps(done)}")
+    return data
+
+
 def write_archive(target, files):
     """A zip that is the same bytes for the same files: sorted, one fixed date, nothing after its last record."""
     with zipfile.ZipFile(target, "x") as archive:
@@ -248,6 +263,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="list what a launcher would carry, and build nothing")
     args = parser.parse_args()
     source = sources(ROOT)
+    profile = launcher_profile(ROOT, source)
     if args.check:
         print(f"{len(source)} source files, {sum(map(len, source.values())) / 1e6:.1f} MB; a build is named {runtime_revision(source)}")
         return
@@ -262,7 +278,10 @@ def main():
         result = work / "result"
         result.mkdir()
         (result / WINDOWS_EXE).write_bytes(binary)
-        (result / "SHA256SUMS").write_bytes(f"{sha(binary)}  {WINDOWS_EXE}\n".encode("ascii"))
+        catalog_zip = f"Mega-Man-8-Recomp-v{version}-Windows-x64.zip"
+        write_archive(result / catalog_zip, {WINDOWS_EXE: binary, PROFILE: profile})
+        (result / "SHA256SUMS").write_bytes(
+            f"{sha(binary)}  {WINDOWS_EXE}\n{sha((result / catalog_zip).read_bytes())}  {catalog_zip}\n".encode("ascii"))
         result.rename(destination)
     print(f"{destination / WINDOWS_EXE}")
     print(f"{len(binary) / 1e6:.1f} MB, {len(source)} source files in it; version {version}, builds named {revision}")
