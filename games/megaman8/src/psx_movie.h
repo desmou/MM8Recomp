@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The movies of a PlayStation disc: reads a disc image and decodes single frames of its STR movies.
+//
+// A PlayStation movie is a file whose sectors carry, in turn, pieces of pictures and sound. A picture is
+// 16 by 16 dot macroblocks, each six 8 by 8 blocks (two of colour, four of brightness), each block a DC
+// value and run/level pairs in MPEG-1's variable-length code, quantised by one scale for the frame; every
+// picture stands alone. Written from the formats' public descriptions (the "PlayStation STR" and "MDEC"
+// documentation, and ISO 11172-2 for the code table); no code from an emulator or a decoder is used.
+#pragma once
+
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace mm8 {
+
+class PsxDisc {
+public:
+    // `path`: the disc image's .cue, the .bin of its first track, or a folder that holds them. False when
+    // that is not a PlayStation disc image of raw 2352-byte sectors.
+    bool Open(const std::filesystem::path &path);
+    bool IsOpen() const {
+        return m_image.is_open();
+    }
+    // The image file that was opened (UTF-8)
+    const std::string &Path() const {
+        return m_path;
+    }
+
+    // One frame of a movie. `file`: its path on the disc ("MOVIE/ROCK8_0.STR"); `number`: the frame's number
+    // in the file, from 1. Gives `width` by `height` dots, each 0x00BBGGRR. False: no such file or frame, or
+    // data that is not a picture this decodes (then `pixels` is not to be used).
+    bool Frame(const std::string &file, uint32_t number, std::vector<uint32_t> &pixels, int &width, int &height);
+
+    // How many frames a movie has (the number of its last one); 0: no such file, or not a movie
+    uint32_t Frames(const std::string &file);
+
+    // Decodes one picture's data (as its sectors hold it, put together). For Frame, and for checking the
+    // decoder over a whole movie.
+    static bool Decode(const std::vector<uint8_t> &data, int width, int height, std::vector<uint32_t> &pixels);
+
+private:
+    struct File {
+        uint32_t sector = 0, sectors = 0;
+        // Where a frame was last found: the frame's number and the sector after its last piece
+        uint32_t lastNumber = 0, lastEnd = 0;
+    };
+
+    bool Sector(uint32_t number, uint8_t *raw);
+    bool Data(uint32_t sector, uint32_t size, std::vector<uint8_t> &out);
+    bool Find(const std::string &file, File &found);
+    File &Known(const std::string &file);
+    bool Pieces(File &file, uint32_t number, uint32_t from, uint32_t to, std::vector<uint8_t> &data, int &width, int &height,
+                bool &past);
+
+    std::ifstream m_image;
+    std::string m_path;
+    uint32_t m_sectors = 0;
+    std::map<std::string, File> m_files;
+};
+
+} // namespace mm8

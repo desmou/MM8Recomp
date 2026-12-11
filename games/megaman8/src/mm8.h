@@ -214,4 +214,31 @@ constexpr uint32_t kComeOutAllSize = 0x30;
 constexpr uint64_t kComeOutAllHash = 0xB45A85F1AFA37F18ull;
 constexpr uint32_t kComeOutIn = 0x06016AD6;
 
+// --- The movies ---------------------------------------------------------------------------------------------
+//
+// PlayMovie(r4, r5, r6: the file's name, r7: whether Start ends it) plays a movie to its end: StartMovie
+// (0x0600D7E8) opens the file (OpenFile, which keeps the name's address in kOpenedName) and sets up Sega's
+// Cinepak player, then MovieTask (0x0600DA44) runs once a frame until the movie is over. The player decodes
+// one frame at a time, in two halves (the lower one on the second SH-2), into kMovieBuffer; when the time for
+// that frame has come MovieTask calls ShowFrame, which waits for the vertical blank and has the buffer copied
+// to the VDP2's bitmap by DMA. The movies: LOGO.BIN (Capcom's logo) and ROCK8_0.CPK to ROCK8_4.CPK, all 320
+// by 224 dots at 15 frames a second; the names are in the program.
+constexpr uint32_t kPlayMovie = 0x0600D64C;
+constexpr uint32_t kOpenedName = 0x06071074;   // long: the name of the file OpenFile (0x0600A19E) last opened
+constexpr uint32_t kMoviePlaying = 0x06073394; // byte: not 0 while a movie plays
+constexpr uint32_t kMoviePlayer = 0x06073400;  // long: the Cinepak player's handle
+constexpr uint32_t kMovieShownBy = 0x06073404; // byte: 0 or 1: decoded to kMovieBuffer and copied; 2: decoded
+                                               // straight into the VDP1's memory (ShowFrame is not called)
+constexpr uint32_t kMovieDotBytes = 0x06073405; // byte: 2 (15-bit colour) or 4 (24-bit: 0x80BBGGRR)
+constexpr uint32_t kMovieWidth = 0x0607338C;    // word
+constexpr uint32_t kMovieHeight = 0x0607338E;   // word
+constexpr uint32_t kMovieBuffer = 0x060B89CC;
+// The player's handle starts with the address of its work area, and that has at 0x48 how many frames have
+// been decoded: when ShowFrame is called the buffer holds the frame of that number less one, counted from 0
+// (as an inspection of memory with the opening running showed, at three moments).
+constexpr uint32_t kPlayerFrames = 0x48; // long
+constexpr uint32_t kShowFrame = 0x0600DF4E;
+constexpr uint32_t kShowFrameSize = 0x72; // (with the addresses it uses, which follow it)
+constexpr uint64_t kShowFrameHash = 0x155428C821EB613Bull;
+
 } // namespace mm8

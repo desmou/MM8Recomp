@@ -19,3 +19,6 @@ __pycache__/
 .DS_Store
 # the reference emulator the toolkit's make setup fetches
 satrecomp/third_party/
+
+# where the player's own PlayStation disc image is (games/megaman8/src/movies.cpp)
+psx_disc.txt

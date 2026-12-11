@@ -27,6 +27,7 @@
 #include "game.h"
 #include "lift.h"
 #include "mm8.h"
+#include "parts.h"
 
 #include <algorithm>
 #include <cmath>
@@ -510,11 +511,8 @@ void AfterFrame() {
     g_sinceWide = std::min(g_sinceWide + 1, 1000);
 }
 
-} // namespace mm8
-
-namespace satrecomp {
-
-void RegisterGame() {
+void RegisterWidescreen() {
+    using namespace satrecomp;
     static const Lift lifts[] = {
         {"DrawSprites", mm8::kDrawSprites, mm8::kDrawSpritesSize, mm8::kDrawSpritesHash, mm8::DrawSpritesWide},
         {"UpdateLayers", mm8::kUpdateLayers, mm8::kUpdateLayersSize, mm8::kUpdateLayersHash, mm8::UpdateLayersWide},
@@ -536,4 +534,4 @@ void RegisterGame() {
     game.frame = mm8::AfterFrame;
 }
 
-} // namespace satrecomp
+} // namespace mm8

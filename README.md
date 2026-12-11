@@ -32,12 +32,13 @@ is from runs with no window, driven by the input recordings in `games/megaman8/m
 | | |
 | --- | --- |
 | Start-up | Starts with no BIOS image; reads the disc's files; both CPUs run. |
-| Movies | The Capcom logo and the opening movie play, with sound, and the picture is whole. (It was striped until the toolkit learned vertical cell scroll: see below.) |
+| Movies | The Capcom logo, the opening movie and the movie a new game starts with play, with sound, and the picture is whole. (It was striped until the toolkit learned vertical cell scroll: see below.) |
 | Title and menus | The title screen and the weapon menu look right. |
 | The game | The opening stage plays: running, jumping, shooting, enemies, scrolling, the life bar. Not seen past it. |
 | Translation | Every block those runs reach is translated; the toolkit's check finds the translated code and the interpreter the same for 9,000 frames, and two runs alike. |
 | Sound | Comes out through the movies, the title and the stage. Not checked against a console. |
 | Widescreen | Optional (`--widescreen`, or the Display page of the menu that Esc opens). The title and the stages fill a 16:9 picture: see below. |
+| PlayStation movie pictures | Optional, for a player who also has the PlayStation disc: the movies show its pictures, which keep more of what moves. See below. |
 
 Known to be missing in the toolkit, and asked for by this game:
 
@@ -98,6 +99,50 @@ Seen so far, in the opening stage only, and only in runs with no window:
 - Not seen: the boss's gauge and the weapon's, the right end of a stage, a room the camera is locked
   in, a stage whose camera moves by itself, and every other stage.
 
+### The movies' pictures from a PlayStation disc
+
+Both releases have the same five movies, from the same 320 by 240 pictures, 15 a second. The Saturn
+disc has their middle 224 rows in Cinepak, which at these movies' rate (about 1.7 megabits a second)
+breaks what moves fast into blocks of 4 by 4 dots. The PlayStation disc has them in its own format
+at about the same rate and keeps much more of a moving picture; pictures that stand still are much
+the same on both.
+
+If you also have the PlayStation disc (the USA release, `SLUS-00453`), the port can show its
+pictures in the Saturn game's movies. Name your disc image, by its `.cue`, the `.bin` of its first
+track or the folder they are in, in either of:
+
+- the environment variable `MM8_PSX_DISC`;
+- the first line of a file `psx_disc.txt`, in the folder the game is started from (git ignores it)
+  or beside `settings.ini`.
+
+Naming a disc is what turns it on. "Movie pictures" on the Display page of the menu that Esc opens
+turns it back to the Saturn's (`--features movie_pictures=1` does the same). Nothing of either disc
+is in this repository, and nothing is copied from the PlayStation disc: its frames are read and
+decoded as the movie plays.
+
+How: when the game is about to show a frame it has decoded (`ShowFrame` in
+`games/megaman8/src/mm8.h`), the same frame of the PlayStation's movie is decoded
+(`games/megaman8/src/psx_movie.cpp`, written from the formats' public descriptions) and its rows 8
+to 231 are put in the game's buffer in the frame's place. The game still reads and decodes its own
+movie, keeps time by it, plays its own sound and ends it as it does. Which frame goes with which was
+found by decoding both discs' movies and comparing them: the opening's frames have the same numbers
+in both, and the other four movies' are one further on in the PlayStation's files. A PlayStation
+file that does not have the number of frames these were matched on is another cut of the movie, and
+is left alone.
+
+Seen so far, only in runs with no window:
+
+- The opening movie and the one a new game starts with show the PlayStation's pictures, each the
+  frame of the same moment as the Saturn's would be (looked at every 100 or 200 frames). The game
+  runs as before: the toolkit's two checks pass with it on, for 3,000 frames.
+- The other three movies were matched from the two discs' files, at two moments each; they have not
+  been reached in the game.
+- The Capcom logo stays the Saturn's: the PlayStation's is cut a little differently.
+- The sound stays the Saturn's (8 bits, 22 kHz). The PlayStation's is better (37.8 kHz), but playing
+  it needs a way for a game's sources to play a sound stream of their own, which the toolkit does
+  not have.
+- The PlayStation's 16 rows above and below the Saturn's picture are not shown.
+
 ## Building
 
 You need CMake, Ninja, Python 3, a GCC or clang C++20 compiler (MinGW-w64 on Windows; not MSVC),
@@ -138,7 +183,7 @@ to `build/megaman8/`. Both are made from the game and are never committed.
 
 | Path | What |
 | --- | --- |
-| `games/megaman8/` | `game.cfg` (the disc this is made from), `movies/` (input recordings for the checks) and `src/` (what has been found out about the game's code, and the widescreen) |
+| `games/megaman8/` | `game.cfg` (the disc this is made from), `movies/` (input recordings for the checks) and `src/` (what has been found out about the game's code, the widescreen, and the movies' pictures from a PlayStation disc) |
 | `satrecomp/` | A copy of the toolkit, made by its `tools/sync-toolkit.sh`. Never changed here: changes go to a clone of the toolkit's repository and are copied in. `satrecomp/COMMIT` says which commit it is: at present satrecomp `0a17107` and two commits on top of it (vertical cell scroll, widescreen without a 3D floor) that are not in satrecomp's repository yet. |
 | `tools/dev.py` | The build steps for a system without make |
 
