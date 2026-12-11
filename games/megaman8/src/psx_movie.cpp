@@ -246,7 +246,10 @@ bool PsxDisc::Sector(uint32_t number, uint8_t *raw) {
         return false;
     }
     m_image.clear();
-    m_image.seekg(static_cast<std::streamoff>(number) * kRawSector);
+    if (m_stride == 2048) {
+        return false; // (an .iso has no raw sectors: no movies)
+    }
+    m_image.seekg(static_cast<std::streamoff>(number) * m_stride);
     m_image.read(reinterpret_cast<char *>(raw), kRawSector);
     return m_image.gcount() == kRawSector;
 }
@@ -255,22 +258,35 @@ bool PsxDisc::Data(uint32_t sector, uint32_t size, std::vector<uint8_t> &out) {
     uint8_t raw[kRawSector];
     out.clear();
     while (out.size() < size) {
+        if (m_stride == 2048) { // (an .iso: the data alone)
+            if (sector >= m_sectors) {
+                return false;
+            }
+            m_image.clear();
+            m_image.seekg(static_cast<std::streamoff>(sector++) * 2048);
+            m_image.read(reinterpret_cast<char *>(raw), 2048);
+            if (m_image.gcount() != 2048) {
+                return false;
+            }
+            out.insert(out.end(), raw, raw + 2048);
+            continue;
+        }
         if (!Sector(sector++, raw)) {
             return false;
         }
-        out.insert(out.end(), raw + kSectorData, raw + kSectorData + 2048);
+        out.insert(out.end(), raw + m_data, raw + m_data + 2048);
     }
     out.resize(size);
     return true;
 }
 
-bool PsxDisc::Open(const std::filesystem::path &path) {
+bool PsxDisc::Open(const std::filesystem::path &path, const char *system) {
     namespace fs = std::filesystem;
     m_image.close();
     m_files.clear();
     std::error_code error;
     fs::path image(path);
-    // A folder: its .cue, or else its largest .bin (the first track)
+    // A folder: its .cue, or else its largest image (the first track)
     if (fs::is_directory(image, error)) {
         fs::path cue, largest;
         uintmax_t size = 0;
@@ -278,7 +294,8 @@ bool PsxDisc::Open(const std::filesystem::path &path) {
             const std::string extension = Upper(entry.path().extension().string());
             if (extension == ".CUE" && cue.empty()) {
                 cue = entry.path();
-            } else if ((extension == ".BIN" || extension == ".IMG") && entry.file_size(error) > size) {
+            } else if ((extension == ".BIN" || extension == ".IMG" || extension == ".MDF" || extension == ".ISO") &&
+                       entry.file_size(error) > size) {
                 size = entry.file_size(error);
                 largest = entry.path();
             }
@@ -299,6 +316,10 @@ bool PsxDisc::Open(const std::filesystem::path &path) {
         }
         image = first;
     }
+    // An .mds: its .mdf, which has the sectors
+    if (Upper(image.extension().string()) == ".MDS") {
+        image.replace_extension(".mdf");
+    }
     if (image.empty()) {
         return false;
     }
@@ -306,12 +327,31 @@ bool PsxDisc::Open(const std::filesystem::path &path) {
     if (!m_image) {
         return false;
     }
-    m_sectors = static_cast<uint32_t>(fs::file_size(image, error) / kRawSector);
-    // The volume descriptor of a PlayStation disc, in a raw mode 2 sector
-    uint8_t raw[kRawSector];
+    // The volume descriptor, in sector 16: of raw sectors (mode 1 or mode 2, with or without a subchannel after
+    // each) or of their data alone
     static const uint8_t sync[12] = {0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0};
-    if (!Sector(16, raw) || memcmp(raw, sync, 12) != 0 || raw[15] != 2 || memcmp(raw + kSectorData + 1, "CD001", 5) != 0 ||
-        memcmp(raw + kSectorData + 8, "PLAYSTATION", 11) != 0) {
+    const uintmax_t bytes = fs::file_size(image, error);
+    bool found = false;
+    for (const uint32_t stride : {2352u, 2448u, 2048u}) {
+        m_stride = stride;
+        m_sectors = static_cast<uint32_t>(bytes / stride);
+        uint8_t raw[kRawSector];
+        if (stride != 2048) {
+            if (!Sector(16, raw) || memcmp(raw, sync, 12) != 0 || (raw[15] != 1 && raw[15] != 2)) {
+                continue;
+            }
+            m_data = raw[15] == 1 ? 16 : 24;
+        } else {
+            m_data = 0;
+        }
+        std::vector<uint8_t> volume;
+        if (Data(16, 2048, volume) && memcmp(&volume[1], "CD001", 5) == 0 &&
+            memcmp(&volume[8], system, strlen(system)) == 0) {
+            found = true;
+            break;
+        }
+    }
+    if (!found) {
         m_image.close();
         return false;
     }

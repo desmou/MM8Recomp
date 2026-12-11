@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The movies of a PlayStation disc: reads a disc image and decodes single frames of its STR movies; and reads its
-// other files (voices.cpp).
+// other files, or a Saturn disc's (voices.cpp).
 //
 // A PlayStation movie is a file whose sectors carry, in turn, pieces of pictures and sound. A picture is
 // 16 by 16 dot macroblocks, each six 8 by 8 blocks (two of colour, four of brightness), each block a DC
@@ -20,9 +20,11 @@ namespace mm8 {
 
 class PsxDisc {
 public:
-    // `path`: the disc image's .cue, the .bin of its first track, or a folder that holds them. False when
-    // that is not a PlayStation disc image of raw 2352-byte sectors.
-    bool Open(const std::filesystem::path &path);
+    // `path`: the disc image's .cue, the .bin of its first track, an .mds or .mdf (Alcohol 120%), an .iso, or a
+    // folder that holds them. False when that is not a disc image whose volume names `system` ("PLAYSTATION",
+    // or "SEGA SEGASATURN") of raw 2352-byte sectors, 2448-byte ones (with their subchannel, as an .mdf may
+    // have them) or 2048-byte ones (an .iso: no movies).
+    bool Open(const std::filesystem::path &path, const char *system = "PLAYSTATION");
     bool IsOpen() const {
         return m_image.is_open();
     }
@@ -39,6 +41,10 @@ public:
     // A whole file (of mode 2 form 1 sectors, as all but the movies are), by its path on the disc
     // ("SOUND/PBGM00.PAC"); false: no such file
     bool ReadFile(const std::string &file, std::vector<uint8_t> &data);
+    // One sector's 2048 bytes of data, by its number from the start of the track (the system area is 0 to 15)
+    bool ReadSector(uint32_t sector, std::vector<uint8_t> &data) {
+        return Data(sector, 2048, data);
+    }
 
     // How many frames a movie has (the number of its last one); 0: no such file, or not a movie
     uint32_t Frames(const std::string &file);
@@ -64,6 +70,7 @@ private:
     std::ifstream m_image;
     std::string m_path;
     uint32_t m_sectors = 0;
+    uint32_t m_stride = 2352, m_data = 24; // bytes from one sector to the next, and to its data in it
     std::map<std::string, File> m_files;
 };
 
