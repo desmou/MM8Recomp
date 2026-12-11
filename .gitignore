@@ -25,3 +25,6 @@ psx_disc.txt
 
 # the Windows launcher, as launcher/package.py builds it
 dist/
+
+# The launcher update key's private half (launcher/appcast.py keygen), wherever it is put
+*.key

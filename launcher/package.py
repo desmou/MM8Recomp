@@ -16,6 +16,7 @@ those of Command Mission Recomp (github.com/desmou/MMXCMRecomp, GPL-3.0-only), b
 maintainer.
 """
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -27,6 +28,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +45,15 @@ LEFT_OUT = ("satrecomp/android/",)
 # Never in a launcher, whatever git tracks: disc images, saves, memory and block dumps, archives, programs
 REFUSED = {".cue", ".bin", ".iso", ".chd", ".img", ".ccd", ".mds", ".mdf", ".sav", ".bkr", ".srm", ".state", ".zip", ".7z",
            ".rar", ".exe", ".dll", ".o", ".obj", ".a"}
-LAUNCHER_SOURCES = ("LauncherWin.cpp", "LauncherView.cpp", "LauncherView.h", "WindowsBundle.cpp", "WindowsBundle.h")
+LAUNCHER_SOURCES = ("LauncherWin.cpp", "LauncherView.cpp", "LauncherView.h", "WindowsBundle.cpp", "WindowsBundle.h",
+                    "WindowsInstall.cpp", "WindowsInstall.h", "WindowsUpdates.cpp", "WindowsUpdates.h")
+# The launcher's own updates (launcher/WindowsUpdates.cpp): WinSparkle, pinned as Command Mission Recomp pins it, and
+# the feed each release carries (launcher/appcast.py), checked with the public key in launcher/update-key.pub. Without
+# that file the launcher is built without updates.
+WINSPARKLE = ("https://github.com/vslavik/winsparkle/releases/download/v0.9.4/WinSparkle-0.9.4.zip",
+              "6037df37fc263bd1650a1c4949681a9d40ffe991d01f35892a406cb5d103c976", "WinSparkle-0.9.4/")
+FEED = "https://github.com/desmou/MM8Recomp/releases/latest/download/appcast.xml"
+UPDATE_KEY = "launcher/update-key.pub"
 
 
 def sha(data):
@@ -207,12 +217,44 @@ def tools(given):
     return cxx, Path(windres), [], ["-lz"]
 
 
+def winsparkle():
+    """The pinned WinSparkle archive, downloaded once into a cache and checked against its SHA-256 every time."""
+    url, digest, _ = WINSPARKLE
+    cache = Path(os.environ.get("MM8_UPDATE_TOOLS") or Path.home() / ".cache/mega-man-8-recomp/update-tools")
+    path = cache / url.rsplit("/", 1)[1]
+    if not path.is_file():
+        cache.mkdir(parents=True, exist_ok=True)
+        pending = path.with_suffix(".part")
+        with urllib.request.urlopen(url, timeout=90) as response, pending.open("wb") as out:
+            shutil.copyfileobj(response, out)
+        pending.replace(path)
+    if sha(path.read_bytes()) != digest:
+        raise ValueError(f"{path} is not the pinned WinSparkle (SHA-256 {digest}): delete it to download it again")
+    return path
+
+
+def build_number(version):
+    """WinSparkle's version to compare: 0.1.2 is 102, 1.4.10 is 10410."""
+    major, minor, patch = (int(n) for n in version.split("."))
+    if minor > 99 or patch > 99:
+        raise ValueError("VERSION: a minor or patch number over 99 does not fit the update feed's build number")
+    return major * 10000 + minor * 100 + patch
+
+
+def update_key(source, given):
+    """The update feed's public key (base64 of 32 bytes), or none: a launcher without updates."""
+    key = given if given is not None else source.get(UPDATE_KEY, b"").decode("ascii").strip()
+    if key and len(base64.b64decode(key, validate=True)) != 32:
+        raise ValueError(f"{UPDATE_KEY}: not the base64 of an Ed25519 public key")
+    return key
+
+
 def text(value):
     """A C++ wide string literal of a text."""
     return "L" + json.dumps(value, ensure_ascii=True)
 
 
-def windows_launcher(source, work, cxx):
+def windows_launcher(source, work, cxx, key, feed):
     cxx, windres, zlib_include, zlib_library = tools(cxx)
     version = source["VERSION"].decode("ascii").strip()
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
@@ -226,7 +268,17 @@ def windows_launcher(source, work, cxx):
     revision = runtime_revision(source)
     icon_file, icon_images = launcher_icon.windows_icon()
     (work / "launcher.ico").write_bytes(icon_file)
-    (work / "bundle.rc").write_text('1 ICON "launcher.ico"\n201 RCDATA "support.zip"\n', encoding="ascii")
+    _, _, top = WINSPARKLE
+    with zipfile.ZipFile(winsparkle()) as archive:
+        for name in ("include/winsparkle.h", "include/winsparkle-version.h", "x64/Release/WinSparkle.lib"):
+            (work / Path(name).name).write_bytes(archive.read(top + name))
+        updater = archive.read(top + "x64/Release/WinSparkle.dll")
+        license_text = (b"WinSparkle (github.com/vslavik/winsparkle), the launcher's updater\r\n\r\n" + archive.read(top + "COPYING") +
+                        b"\r\n\r\nIts expat library\r\n\r\n" + archive.read(top + "COPYING.expat"))
+    (work / "WinSparkle.dll").write_bytes(updater)
+    (work / "WinSparkle-license.txt").write_bytes(license_text)
+    (work / "bundle.rc").write_text('1 ICON "launcher.ico"\n201 RCDATA "support.zip"\n202 RCDATA "WinSparkle.dll"\n'
+                                    '203 RCDATA "WinSparkle-license.txt"\n', encoding="ascii")
     subprocess.run([str(windres), "-i", "bundle.rc", "-o", "bundle.o"], cwd=work, check=True)
     product = cfg["disc_product"]
     if not re.fullmatch(r"[A-Za-z0-9-]+", product):
@@ -234,6 +286,9 @@ def windows_launcher(source, work, cxx):
     (work / "channel.h").write_text(
         f'// Written by launcher/package.py\n'
         f'#define MM8_VERSION_W L"{version}"\n'
+        f'#define MM8_BUILD_W L"{build_number(version)}"\n'
+        f'#define MM8_FEED {json.dumps(feed if key else "")}\n'
+        f'#define MM8_KEY {json.dumps(key)}\n'
         f'#define MM8_SUPPORT_SHA_W L"{support_hash}"\n'
         f'#define MM8_RUNTIME_ID_W L"{revision}"\n'
         f'#define MM8_DISC_PRODUCT "{product}"\n'
@@ -245,14 +300,15 @@ def windows_launcher(source, work, cxx):
     subprocess.run([str(cxx), "-std=c++20", "-Os", "-static", "-s", "-municode", "-mwindows", "-Wall", "-Wextra",
                     "-Wno-missing-field-initializers",
                     "-finput-charset=UTF-8", "-Wl,--no-insert-timestamp", "-Wl,--build-id=none", "-I.", *zlib_include,
-                    "LauncherWin.cpp", "LauncherView.cpp", "WindowsBundle.cpp", "bundle.o", "-o", filename, *zlib_library,
+                    "LauncherWin.cpp", "LauncherView.cpp", "WindowsBundle.cpp", "WindowsInstall.cpp", "WindowsUpdates.cpp",
+                    "bundle.o", "-o", filename, *zlib_library, "-Wl,--delayload=WinSparkle.dll", "WinSparkle.lib", "-ldelayimp",
                     "-lcomdlg32", "-lshell32", "-lgdi32", "-lgdiplus", "-lcomctl32", "-ldwmapi", "-luxtheme", "-luser32",
-                    "-ladvapi32", "-lole32", "-lshlwapi"], cwd=work, check=True)
+                    "-ladvapi32", "-lole32", "-luuid", "-lshlwapi"], cwd=work, check=True)
     binary = (work / filename).read_bytes()
     if sorted(windows_resources(binary, 3).values()) != sorted(icon_images.values()):
         raise ValueError("The linked icon differs from the one drawn")
-    if windows_resources(binary) != {201: support.read_bytes()}:
-        raise ValueError("The linked sources differ from the ones packed")
+    if windows_resources(binary) != {201: support.read_bytes(), 202: updater, 203: license_text}:
+        raise ValueError("The linked sources or updater differ from the ones packed")
     return binary, version, support_hash, revision
 
 
@@ -261,6 +317,8 @@ def main():
     parser.add_argument("--cxx", help="the x64 LLVM-MinGW clang++ (default: the one on PATH)")
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
     parser.add_argument("--check", action="store_true", help="list what a launcher would carry, and build nothing")
+    parser.add_argument("--public-key", help=f"the update feed's public key, for a test (default: {UPDATE_KEY})")
+    parser.add_argument("--feed", default=FEED, help="the update feed's address, for a test (default: the latest release's)")
     args = parser.parse_args()
     source = sources(ROOT)
     profile = launcher_profile(ROOT, source)
@@ -271,7 +329,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".pack-", dir=out) as tmp:
         work = Path(tmp)
-        binary, version, support_hash, revision = windows_launcher(source, work, args.cxx)
+        key = update_key(source, args.public_key)
+        if not (args.feed.startswith("https://") or args.feed.startswith("http://127.0.0.1:")):
+            raise ValueError("--feed: an https:// address, or http://127.0.0.1 for a test")
+        binary, version, support_hash, revision = windows_launcher(source, work, args.cxx, key, args.feed)
         destination = out / f"{version}-{support_hash[:16]}"
         if destination.exists():
             shutil.rmtree(destination)
@@ -284,7 +345,8 @@ def main():
             f"{sha(binary)}  {WINDOWS_EXE}\n{sha((result / catalog_zip).read_bytes())}  {catalog_zip}\n".encode("ascii"))
         result.rename(destination)
     print(f"{destination / WINDOWS_EXE}")
-    print(f"{len(binary) / 1e6:.1f} MB, {len(source)} source files in it; version {version}, builds named {revision}")
+    print(f"{len(binary) / 1e6:.1f} MB, {len(source)} source files in it; version {version}, builds named {revision}; "
+          + (f"updates from {args.feed}" if key else f"no updates (no {UPDATE_KEY})"))
 
 
 if __name__ == "__main__":
