@@ -139,3 +139,45 @@ the game sends beyond the old edges simply shows:
 Known limits: the gauges and timer stay where they are (in the middle 4:3); anything the game itself would
 leave out because it is off the 4:3 picture would be missing at the sides (none seen so far); the software
 renderer has no widescreen.
+
+## In-between pictures
+
+For a screen that shows more pictures a second than the game makes (`Renderer::SetBetween`, the port's
+`smooth_motion` feature; GPU renderer only). Of each frame the backend makes one to three more pictures, each a
+step of the way from the frame before to this one (`Frame::between`, `Gpu::Betweens`, `Gpu::Present(window, n)`).
+Nothing is guessed from the pictures themselves: what has moved, and how far, is known.
+
+- **Scroll screens** (NBG0 to NBG3): per row, by where the row starts in its map in the two frames
+  (`Renderer::LayerMotion`; `Frame::layerMotion`). The frame before's picture of the screen has the last word: a
+  game that keeps a small map and writes it one cell on every 8 or 16 dots, setting the scroll a cell back, shows
+  a difference of 14 dots one way when the picture went 2 the other, so where the difference does not carry the
+  old picture onto the new the movements a few cells either side are tried. Where none does (another picture),
+  nothing has moved. An in-between picture shows the screen that much of its way back (`compose.frag`,
+  `layerPixel`); what that takes from beyond the picture's edge comes from the frame before's picture. Rows
+  drawn zoomed, and the rotation screen, are not moved.
+- **The VDP1's work**: by a name the game's sources give (`satrecomp::MotionName`, `runtime/game.h`). The
+  hardware reads nothing of a local coordinates command but its two coordinates, so its last two words can hold
+  a mark and a name: what is drawn from that origin, until the next, is the thing of that name, and it has
+  moved as its origin has since the command table before (the nth of a name there is the nth here; a thing
+  only in the table before last, one drawn every other frame to flicker, half as far). Each in-between
+  picture has a pair of framebuffers of its own that get every erase, swap and drawing the VDP1's pair gets,
+  the quads that much of their motion back (`Quad::motion`). Things without a name stay where they are, so a
+  game must name what moves with its backgrounds before it offers the feature (`Game::smoothMotion`).
+- **Steady speeds** (`video/steady.h`). A game's places are whole dots, so a speed of a dot and a half a frame
+  comes as steps of 1 and 2, and halving them gives a half, a half, one and one: finer, not even. But the last
+  places of a thing say what steady speed it has, if it has one: any two of them bound it, and where the last
+  few (up to 17) agree, the simplest fraction they allow is taken. The thing is then shown on the line of that
+  speed that reaches its whole-dot places from behind: less than a dot from where the game has it, in the
+  frame's own picture too (`Quad::offset`; the third pair of a row's floats in `Frame::layerMotion`), and going
+  three quarters of a dot in every picture. This is done alike for each row of a scroll screen and for each
+  named thing, so a thing that stands on a scrolling ground gets the ground's line (once it has been drawn a
+  few frames). Where the places allow no steady speed (a start, a stop, a jump, a shake) everything is shown
+  where the game has it. A game that scrolls by parts of a dot itself is left alone.
+- A frame in which the VDP1 did not swap (the game took two frames over one) has no sprite movement to show;
+  its in-between pictures move the scroll screens only.
+
+Checking: `--shot-every N:PREFIX` writes a frame's in-between pictures beside it (`..._b1.png`, ...). At an
+`--output` of 8 pixels a dot, a ground that scrolls a dot and a half a frame must be 6 pixels on in every
+picture, in-between or not, and a sprite fixed to it must stay on it. `SATRECOMP_MOTION_LOG=1` says each frame
+how far each scroll screen moved in whole dots and as shown, and how many quads are of no named thing (`=2`
+lists them: what a game has still to name, if it moves with a background).

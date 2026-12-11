@@ -8,6 +8,7 @@ namespace satrecomp {
 void RegisterGame() {
     mm8::RegisterWidescreen();
     mm8::RegisterMovies();
+    mm8::RegisterMotion();
 }
 
 } // namespace satrecomp

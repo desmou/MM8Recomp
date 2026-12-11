@@ -6,5 +6,6 @@ namespace mm8 {
 
 void RegisterWidescreen(); // widescreen.cpp
 void RegisterMovies();     // movies.cpp
+void RegisterMotion();     // motion.cpp
 
 } // namespace mm8

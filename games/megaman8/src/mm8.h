@@ -99,6 +99,11 @@ constexpr uint32_t kDrawSprites = 0x06010CA8;
 constexpr uint32_t kDrawSpritesSize = 0x9A;
 constexpr uint64_t kDrawSpritesHash = 0xFDA3CF20CF23CF2Full;
 constexpr uint32_t kDrawSprite = 0x06011064;
+// DrawSprite(r4: the object) makes a group of commands for one object: an origin where the object is in the
+// picture (its place in the stage, less the camera's, plus the shake at 0x06067396 and 0x06067398), by
+// LocalCoordinates, then the pieces of its frame of animation, each placed from that origin. Its call of
+// LocalCoordinates returns here, the object in r13.
+constexpr uint32_t kDrawSpriteOrigin = 0x06011176;
 constexpr uint32_t kStageLoopAfterDrawSprites = 0x0020A2AA; // where DrawSprites returns to in the stage's main loop
 
 // MoveLayer1(r4: layer 1) and MoveLayer2(r4: layer 2): each keeps the layer's old place, then the routine that kLayerMove picks from the layer's table puts the layer where it belongs for
@@ -149,6 +154,8 @@ constexpr uint32_t kCommands = 0x0605F568;     // 32 bytes each; room for about 
 constexpr uint32_t kCommandCount = 0x06067392; // word
 constexpr uint32_t kBeginCommands = 0x060097A6;
 constexpr uint32_t kLocalCoordinates = 0x060098C4;
+constexpr uint32_t kLocalCoordinatesSize = 0x1E;
+constexpr uint64_t kLocalCoordinatesHash = 0xCC0672B675E859C1ull;
 constexpr uint32_t kEndCommands = 0x060097E0;
 
 // DrawGauges, once a frame from the stage's main loop, after UpdateLayers: one group with its origin at the
