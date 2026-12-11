@@ -20,19 +20,27 @@
       "label": "Your Mega Man 8 (USA) PlayStation disc: its .cue file, or the .bin of its first track",
       "help": "Only for the PlayStation movies: the game then shows that disc's sharper animated scenes in place of the Saturn disc's.",
       "formats": [{"type": "file", "extensions": ["cue", "bin"]}]
+    },
+    {
+      "id": "voices",
+      "role": "other",
+      "optional": true,
+      "label": "Your Rockman 8: Metal Heroes (Japan) PlayStation disc, SLPS-00630: its .cue file, or the .bin of its first track",
+      "help": "Only for Japanese voices: the scenes' spoken lines are then the Japanese ones, with the English text. The movies keep their English voices.",
+      "formats": [{"type": "file", "extensions": ["cue", "bin"]}]
     }
   ],
   "start": {
     "program": ["Mega-Man-8-Recomp-Windows-x64.exe"],
-    "args": ["--play", "--game={input:game}", "--psx-disc={input:psx}"]
+    "args": ["--play", "--game={input:game}", "--psx-disc={input:psx}", "--voice-disc={input:voices}"]
   },
   "prepare": {
     "program": ["Mega-Man-8-Recomp-Windows-x64.exe"],
     "args": ["--prepare-content", "--game={input:game}"],
     "label": "Download build tools and build the game from your disc",
     "done": [
-      "{data}/Installations/c7ff7ddb678b7943/T-1216H/ready",
-      "{data}/Installations/c7ff7ddb678b7943/T-1216H/native/megaman8.exe"
+      "{data}/Installations/6262694a27ae6641/T-1216H/ready",
+      "{data}/Installations/6262694a27ae6641/T-1216H/native/megaman8.exe"
     ]
   },
   "saves": ["{data}/saves", "{data}/settings.ini"],

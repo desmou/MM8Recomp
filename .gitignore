@@ -22,6 +22,7 @@ satrecomp/third_party/
 
 # where the player's own PlayStation disc image is (games/megaman8/src/movies.cpp)
 psx_disc.txt
+voice_disc.txt
 
 # the Windows launcher, as launcher/package.py builds it
 dist/

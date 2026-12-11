@@ -21,7 +21,7 @@
 //   --play [--game=DISC] [--fullscreen|--windowed] [--aspect=16:9|4:3]
 //          [--smooth-motion=menu|off|120|180|240] [--vsync=off|on]
 //          [--scaling=menu|sharp|whole|smooth]
-//          [--psx-disc=DISC]                     start the game and wait for it
+//          [--psx-disc=DISC] [--voice-disc=DISC]  start the game and wait for it
 //   --screenshot PREFIX [PERCENT] [building]      draw each page into PREFIX-<page>.png; no window is shown
 //   --selftest PREFIX DISC                        set the game up from DISC as a click on Choose disc does, with
 //                                                 no window shown, and draw PREFIX-building.png and PREFIX-done.png
@@ -55,10 +55,11 @@ namespace view = launcher_view;
 using view::Page;
 namespace {
 constexpr int id_readme = 101, id_log = 102, id_rebuild = 107, id_folder = 108, id_smooth = 113, id_widescreen = 114,
-              id_fullscreen = 115, id_psx = 120, id_psx_clear = 121, id_other_disc = 151, id_update = 122, id_auto_update = 123;
+              id_fullscreen = 115, id_psx = 120, id_psx_clear = 121, id_other_disc = 151, id_update = 122, id_auto_update = 123,
+              id_voice = 124, id_voice_clear = 125;
 
 struct Options {
-    fs::path disc, psx_disc;
+    fs::path disc, psx_disc, voice_disc;
     bool widescreen = false, fullscreen = false;
     int smooth = -1; // smooth motion: -1 as the game's menu has it, 0 off, 1 to 3 pictures in between
     // (for --play alone, not kept; -1: as settings.ini has it) VSync: 0 off, 1 on. Scaling: 0 sharp, 1 whole pixels, 2 smooth
@@ -77,7 +78,7 @@ bool standard_mode, choosing, reserved;
 Options options;
 Tail latest;
 HWND main_window, status, play_button, choose_disc, build_button, cancel_button;
-HWND widescreen, fullscreen, smooth, psx_label, psx_choose, psx_clear;
+HWND widescreen, fullscreen, smooth, psx_label, psx_choose, psx_clear, voice_label, voice_choose, voice_clear;
 HWND rebuild, other_disc, log_button, disc_label, data_label, update_button, auto_update, update_note, folder_button, readme_button;
 HANDLE child = nullptr, setup_job = nullptr;
 bool preparing = false;
@@ -194,6 +195,7 @@ Options read_options() {
         const std::string key = line.substr(0, equals), value = line.substr(equals + 1);
         if (key == "disc") o.disc = wide(value);
         else if (key == "psx_disc") o.psx_disc = wide(value);
+        else if (key == "voice_disc") o.voice_disc = wide(value);
         else if (key == "widescreen") o.widescreen = value == "1";
         else if (key == "fullscreen") o.fullscreen = value == "1";
         else if (key == "smooth_motion") o.smooth = std::clamp(std::atoi(value.c_str()), -1, 3);
@@ -203,6 +205,7 @@ Options read_options() {
 void save_options() {
     write_setting(data / L"launcher.ini",
                   "disc=" + utf8(options.disc.wstring()) + "\npsx_disc=" + utf8(options.psx_disc.wstring()) +
+                      "\nvoice_disc=" + utf8(options.voice_disc.wstring()) +
                       "\nwidescreen=" + (options.widescreen ? "1" : "0") + "\nfullscreen=" + (options.fullscreen ? "1" : "0") +
                       "\nsmooth_motion=" + std::to_string(options.smooth) + "\n");
 }
@@ -323,6 +326,9 @@ std::vector<std::wstring> game(const Options& o) {
     std::error_code ec;
     const bool psx = !o.psx_disc.empty() && fs::exists(o.psx_disc, ec);
     SetEnvironmentVariableW(L"MM8_PSX_DISC", psx ? for_game(o.psx_disc).c_str() : nullptr);
+    // (and the Japanese disc's voices: games/megaman8/src/voices.cpp)
+    const bool voices = !o.voice_disc.empty() && fs::exists(o.voice_disc, ec);
+    SetEnvironmentVariableW(L"MM8_VOICE_DISC", voices ? for_game(o.voice_disc).c_str() : nullptr);
     return args;
 }
 
@@ -430,6 +436,7 @@ int play(const std::vector<std::wstring>& args) {
         const auto& arg = args[i];
         if (arg.starts_with(L"--game=")) o.disc = arg.substr(7);
         else if (arg.starts_with(L"--psx-disc=")) o.psx_disc = arg.substr(11);
+        else if (arg.starts_with(L"--voice-disc=")) o.voice_disc = arg.substr(13);
         else if (arg == L"--fullscreen") o.fullscreen = true;
         else if (arg == L"--windowed") o.fullscreen = false;
         else if (arg == L"--aspect=16:9" || arg == L"--aspect=4:3") o.widescreen = arg == L"--aspect=16:9";
@@ -527,8 +534,9 @@ void refresh(const wchar_t* message = nullptr) {
     EnableWindow(choose_disc, idle);
     EnableWindow(build_button, disc && idle);
     EnableWindow(cancel_button, running && preparing);
-    for (auto control : {widescreen, fullscreen, smooth, psx_choose}) EnableWindow(control, idle);
+    for (auto control : {widescreen, fullscreen, smooth, psx_choose, voice_choose}) EnableWindow(control, idle);
     EnableWindow(psx_clear, idle && !options.psx_disc.empty());
+    EnableWindow(voice_clear, idle && !options.voice_disc.empty());
     EnableWindow(rebuild, idle && disc);
     EnableWindow(other_disc, idle);
     EnableWindow(folder_button, !choosing);
@@ -536,6 +544,8 @@ void refresh(const wchar_t* message = nullptr) {
     EnableWindow(log_button, !log_path.empty());
     set_text(psx_label, options.psx_disc.empty() ? L"None chosen: the Saturn disc's movies are shown."
                                                  : options.psx_disc.wstring());
+    set_text(voice_label, options.voice_disc.empty() ? L"None chosen: the English voices are heard."
+                                                     : options.voice_disc.wstring());
     set_text(disc_label, L"Disc:  " + (options.disc.empty() ? std::wstring(L"none chosen") : disc_text));
     set_text(data_label, L"Data:  " + data.wstring());
     EnableWindow(update_button, idle && updates::configured());
@@ -634,18 +644,20 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             item(smooth, 1, L"On, for a 120 Hz screen");
             item(smooth, 2, L"On, for a 180 Hz screen");
             item(smooth, 3, L"On, for a 240 Hz screen");
-            view::label(Page::Options, L"PlayStation movies", 376, 232, 560, 22);
-            view::label(Page::Options, L"Choose your PlayStation disc of the game (SLUS-00453), if you have one.", 376, 256, 560,
-                        22);
-            psx_label = view::label(Page::Options, L"", 376, 280, 560, 22, true);
-            psx_choose = view::button(Page::Options, L"Choose PlayStation disc…", id_psx, 375, 310, 270, 38);
-            psx_clear = view::button(Page::Options, L"Use the Saturn movies", id_psx_clear, 653, 310, 285, 38);
-            view::label(Page::Options, L"The picture comes from the PlayStation disc; the sound stays the Saturn disc's.", 376,
-                        356, 560, 22);
+            view::label(Page::Options, L"PlayStation movies: the picture from your PlayStation disc (SLUS-00453)", 376, 226,
+                        560, 22);
+            psx_label = view::label(Page::Options, L"", 376, 250, 560, 22, true);
+            psx_choose = view::button(Page::Options, L"Choose PlayStation disc…", id_psx, 375, 276, 270, 34);
+            psx_clear = view::button(Page::Options, L"Use the Saturn movies", id_psx_clear, 653, 276, 285, 34);
+            view::label(Page::Options, L"Japanese voices: the scenes' lines from Rockman 8 (Japan, PlayStation, SLPS-00630)", 376,
+                        324, 560, 22);
+            voice_label = view::label(Page::Options, L"", 376, 348, 560, 22, true);
+            voice_choose = view::button(Page::Options, L"Choose Japanese disc…", id_voice, 375, 374, 270, 34);
+            voice_clear = view::button(Page::Options, L"Use the English voices", id_voice_clear, 653, 374, 285, 34);
             view::label(Page::Options,
                         L"These are used the next time the game starts. The rest of its options are in the game's own menu: "
                         L"press Esc while playing.",
-                        376, 404, 560, 44);
+                        376, 422, 560, 44);
 
             view::label(Page::Controls,
                         L"While playing: Esc opens the menu, F11 switches full screen, F12 saves a picture, F5 and F9 save "
@@ -773,6 +785,20 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             }
             if (id == id_psx_clear && !child) {
                 options.psx_disc.clear();
+                save_options();
+                refresh();
+            }
+            if (id == id_voice && !child) {
+                const fs::path chosen = choose(h, L"Choose your Japanese PlayStation disc image (Rockman 8: Metal Heroes)",
+                                               L"PlayStation disc images (*.cue; *.bin)\0*.cue;*.bin\0All files\0*.*\0");
+                if (!chosen.empty()) {
+                    options.voice_disc = fs::absolute(chosen).make_preferred();
+                    save_options();
+                    refresh();
+                }
+            }
+            if (id == id_voice_clear && !child) {
+                options.voice_disc.clear();
                 save_options();
                 refresh();
             }
