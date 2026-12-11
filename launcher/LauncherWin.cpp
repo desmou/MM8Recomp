@@ -649,7 +649,7 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             psx_label = view::label(Page::Options, L"", 376, 250, 560, 22, true);
             psx_choose = view::button(Page::Options, L"Choose PlayStation disc…", id_psx, 375, 276, 270, 34);
             psx_clear = view::button(Page::Options, L"Use the Saturn movies", id_psx_clear, 653, 276, 285, 34);
-            view::label(Page::Options, L"Japanese voices: the scenes' lines from Rockman 8 (Japan, PlayStation, SLPS-00630)", 376,
+            view::label(Page::Options, L"Japanese voices: from your Rockman 8 disc (Japan; Saturn, or PlayStation)", 376,
                         324, 560, 22);
             voice_label = view::label(Page::Options, L"", 376, 348, 560, 22, true);
             voice_choose = view::button(Page::Options, L"Choose Japanese disc…", id_voice, 375, 374, 270, 34);
@@ -789,8 +789,9 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 refresh();
             }
             if (id == id_voice && !child) {
-                const fs::path chosen = choose(h, L"Choose your Japanese PlayStation disc image (Rockman 8: Metal Heroes)",
-                                               L"PlayStation disc images (*.cue; *.bin)\0*.cue;*.bin\0All files\0*.*\0");
+                const fs::path chosen = choose(h, L"Choose your Japanese disc image of Rockman 8 (Saturn or PlayStation)",
+                                               L"Disc images (*.cue; *.bin; *.mds; *.mdf; *.iso)\0*.cue;*.bin;*.mds;*.mdf;*.iso\0"
+                                               L"All files\0*.*\0");
                 if (!chosen.empty()) {
                     options.voice_disc = fs::absolute(chosen).make_preferred();
                     save_options();

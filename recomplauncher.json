@@ -25,9 +25,9 @@
       "id": "voices",
       "role": "other",
       "optional": true,
-      "label": "Your Rockman 8: Metal Heroes (Japan) PlayStation disc, SLPS-00630: its .cue file, or the .bin of its first track",
-      "help": "Only for Japanese voices: the scenes' spoken lines are then the Japanese ones, with the English text. The movies keep their English voices.",
-      "formats": [{"type": "file", "extensions": ["cue", "bin"]}]
+      "label": "Your Japanese Rockman 8 disc: the Saturn's (T-1214G) or the PlayStation's (Rockman 8: Metal Heroes, SLPS-00630)",
+      "help": "Only for Japanese voices: the spoken lines are then the Japanese ones, with the English text. The Saturn disc gives all of them, the PlayStation disc the scenes' lines. A .cue, the .bin of the first track, an .mds or .mdf, or an .iso. The movies keep their English voices.",
+      "formats": [{"type": "file", "extensions": ["cue", "bin", "mds", "mdf", "iso"]}]
     }
   ],
   "start": {
@@ -39,8 +39,8 @@
     "args": ["--prepare-content", "--game={input:game}"],
     "label": "Download build tools and build the game from your disc",
     "done": [
-      "{data}/Installations/6262694a27ae6641/T-1216H/ready",
-      "{data}/Installations/6262694a27ae6641/T-1216H/native/megaman8.exe"
+      "{data}/Installations/bf716c225dfcfa4a/T-1216H/ready",
+      "{data}/Installations/bf716c225dfcfa4a/T-1216H/native/megaman8.exe"
     ]
   },
   "saves": ["{data}/saves", "{data}/settings.ini"],
