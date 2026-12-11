@@ -78,6 +78,10 @@ out about the game's routines). With a 4:3 picture none of it runs. With a wide 
 - **Everything else in the stage.** The game draws a sprite up to 32 dots outside the 4:3 picture,
   removes most objects 56 dots outside it, and brings enemies out 16 to 48 dots outside it: all
   inside a wide picture. Those distances are counted from the wide picture's sides.
+- **The gauges.** The life and weapon gauges are sprites at places in the 4:3 picture. They are drawn
+  a margin further left, and the boss's gauge a margin further right: as far from the wide picture's
+  sides as they were from the 4:3 picture's. What a stage writes on the picture stays in the middle,
+  and so does READY when a stage starts.
 
 So a wide picture changes the game a little: enemies are awake a margin earlier, and a shot flies a
 margin further before it is gone.
@@ -86,12 +90,13 @@ Seen so far, in the opening stage only, and only in runs with no window:
 
 - The tiles, the backgrounds and the sprites fill the picture, to its edges and at the stage's left
   end. The title screen is wide too. Movies and the weapon menu keep to 4:3, with black at the sides.
-- The life bar stays where it is in the 4:3 picture.
+- The life gauge is at the wide picture's left side and READY in its middle.
 - An object that tests where it is by itself, not by the routines all share, still does so against
-  the 4:3 picture, and one that places itself by the camera is a little off while the picture is
-  not drawn from the camera (near the ends of a stage). None has been looked for.
-- Not seen: the right end of a stage, a room the camera is locked in, a stage whose camera moves by
-  itself, and every other stage.
+  the 4:3 picture. None has been looked for.
+- An object that places itself by the camera is up to a margin off while the picture is not drawn
+  from the camera (near the ends of a stage). About two dozen routines do; only READY's is changed.
+- Not seen: the boss's gauge and the weapon's, the right end of a stage, a room the camera is locked
+  in, a stage whose camera moves by itself, and every other stage.
 
 ## Building
 

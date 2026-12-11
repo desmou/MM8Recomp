@@ -116,8 +116,14 @@ constexpr uint32_t kPlayerX = 0x0C; // word, in dots of the stage (the fraction 
 constexpr uint32_t kPlayerY = 0x10; // word
 constexpr uint32_t kPlayerWasX = 0x34; // word: where the player was the frame before
 constexpr uint32_t kPlayerWasY = 0x36;
-constexpr uint32_t kPlayerState = 0x0602DA98;
-constexpr uint32_t kPlayerStateSides = 0x1A; // byte: 2 when the picture's sides do not hold the player
+
+// How the stage stands: which gauges are shown, and more
+constexpr uint32_t kStage = 0x0602DA98;
+constexpr uint32_t kStageBoss = 0x00;         // long: not 0 while the boss's gauge is shown
+constexpr uint32_t kStageLifeGauge = 0x0F;    // byte: not 0 while the player's life gauge is shown
+constexpr uint32_t kStageWeaponGauge = 0x10;  // byte: the weapon's
+constexpr uint32_t kStageCountGauge = 0x13;   // byte: the frame with a number under them
+constexpr uint32_t kStageSides = 0x1A;        // byte: 2 when the picture's sides do not hold the player
 
 // KeepPlayerIn (2NDREAD.PRG), once a frame: a camera that moves by itself carries the player with it; then the
 // player is kept 16 dots inside the picture's left and right edges (pushed back by up to 8 dots a frame), and
@@ -125,7 +131,7 @@ constexpr uint32_t kPlayerStateSides = 0x1A; // byte: 2 when the picture's sides
 constexpr uint32_t kKeepPlayerIn = 0x0020EDEC;
 constexpr uint32_t kKeepPlayerInSize = 0x96;
 constexpr uint64_t kKeepPlayerInHash = 0x193E13744E324488ull;
-constexpr uint32_t kKeepPlayerInRest = 0x0020EE82; // r4: the player, r5: layer 0, r7: -8, r14: kPlayerState
+constexpr uint32_t kKeepPlayerInRest = 0x0020EE82; // r4: the player, r5: layer 0, r7: -8, r14: kStage
 
 // LeavePictureDead(r4: the player) (2NDREAD.PRG), once a frame: no life left when the player touches a deadly
 // tile, is 8 dots or more left of the picture (pushed out of it by a camera that moves by itself), or is more
@@ -133,6 +139,38 @@ constexpr uint32_t kKeepPlayerInRest = 0x0020EE82; // r4: the player, r5: layer 
 constexpr uint32_t kLeavePictureDead = 0x0020DEB0;
 constexpr uint32_t kLeavePictureDeadSize = 0x82;
 constexpr uint64_t kLeavePictureDeadHash = 0x872D5F6B6416505Dull;
+
+// --- The gauges ---------------------------------------------------------------------------------------------
+//
+// Sprite commands are made in a list in work RAM, as the VDP1 has them, and copied to it. A group of them
+// starts with BeginCommands, has a command for its origin (LocalCoordinates(r4: which command, r5: x, r6: y)
+// makes one, and the caller counts it), and ends with EndCommands(r4: priority), which links the group in.
+constexpr uint32_t kCommands = 0x0605F568;     // 32 bytes each; room for about 1,000
+constexpr uint32_t kCommandCount = 0x06067392; // word
+constexpr uint32_t kBeginCommands = 0x060097A6;
+constexpr uint32_t kLocalCoordinates = 0x060098C4;
+constexpr uint32_t kEndCommands = 0x060097E0;
+
+// DrawGauges, once a frame from the stage's main loop, after UpdateLayers: one group with its origin at the
+// picture's corner. In it: what the stage's code has asked to be written on the picture (DrawMessages); then
+// each gauge that kStage says is shown. Each gauge is a frame from a table of pieces (x, y, character) and
+// what it holds: the count's (at x 12 to 44, under the life gauge), the boss's (at x 284 to 316), the player's
+// life (at x 11 to 44) and the weapon's (beside it).
+constexpr uint32_t kDrawGauges = 0x06011280;
+constexpr uint32_t kDrawGaugesSize = 0x56;
+constexpr uint64_t kDrawGaugesHash = 0x73E5C77BB983C7B4ull;
+constexpr uint32_t kDrawMessages = 0x06011758;
+constexpr uint32_t kDrawCountGauge = 0x060116BC;
+constexpr uint32_t kDrawBossGauge = 0x06011538;
+constexpr uint32_t kDrawLifeGauge = 0x060112D6;
+constexpr uint32_t kDrawWeaponGauge = 0x060113CE;
+
+// ReadyBlock(r4: the object): one of the blocks that fly in and spell READY when a stage starts. It holds a
+// place in the picture (longs at +0x14 and +0x18, 16.16) and every frame takes its place in the stage from
+// the camera's: layer 0's x and y and those. (About two dozen routines place an object so.)
+constexpr uint32_t kReadyBlock = 0x0025DA8C;
+constexpr uint32_t kReadyBlockSize = 0x4E;
+constexpr uint64_t kReadyBlockHash = 0x6A4744DDAAB0E0C6ull;
 
 // --- Objects (enemies, shots, effects: the player's record starts the same way) ---------------------------------
 

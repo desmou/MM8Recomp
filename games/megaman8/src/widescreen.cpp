@@ -18,6 +18,11 @@
 // are counted from the wide picture's sides. (Only the tests every object shares: an object with a test of its
 // own keeps it.)
 //
+// The gauges are sprites at places in the 4:3 picture. Those at its left are drawn a margin further left and
+// the boss's, at its right, a margin further right: as far from the wide picture's sides as they were from the
+// 4:3 picture's. What the stage writes on the picture stays in the middle. So does READY, which is objects
+// that take their place from the camera's: they take it from the picture's.
+//
 // With a 4:3 picture nothing here does anything: the game runs as it is.
 #include "game.h"
 #include "lift.h"
@@ -268,6 +273,67 @@ bool UpdateLayersWide(Guest &guest) {
     return true;
 }
 
+// DrawGauges, when the stage is drawn wide: the game's own steps, with an origin of its own for each gauge
+bool DrawGaugesWide(Guest &guest) {
+    const int margin = WideDots();
+    // (a list nearly full: the gauges' routines leave things out by themselves, and there is no room for more)
+    if (margin == 0 || !Known() || guest.Read16(kCommandCount) >= 0x3E0) {
+        return false;
+    }
+    const auto origin = [&](int x) {
+        const uint16_t count = guest.Read16(kCommandCount);
+        guest.R(4) = count;
+        guest.R(5) = static_cast<uint32_t>(x);
+        guest.R(6) = 0;
+        guest.Call(kLocalCoordinates);
+        guest.Write16(kCommandCount, static_cast<uint16_t>(count + 1));
+    };
+    guest.Call(kBeginCommands);
+    origin(0);
+    guest.Call(kDrawMessages);
+    if (guest.Read8(kStage + kStageCountGauge) != 0) {
+        origin(-margin);
+        guest.Call(kDrawCountGauge);
+    }
+    if (guest.Read32(kStage + kStageBoss) != 0) {
+        origin(margin);
+        guest.Call(kDrawBossGauge);
+    }
+    if (guest.Read8(kStage + kStageLifeGauge) != 0) {
+        origin(-margin);
+        guest.Call(kDrawLifeGauge);
+    }
+    if (guest.Read8(kStage + kStageWeaponGauge) != 0) {
+        origin(-margin);
+        guest.Call(kDrawWeaponGauge);
+    }
+    guest.R(4) = 5;
+    guest.Call(kEndCommands);
+    guest.Return();
+    return true;
+}
+
+// ReadyBlock, when the stage is drawn wide and not from where the camera is (most stages start at their left
+// end): the block's place in the picture counts from the picture that is shown, so READY is in its middle
+bool ReadyBlockWide(Guest &guest) {
+    const int margin = WideDots();
+    if (margin == 0 || !Known()) {
+        return false;
+    }
+    const uint16_t x = guest.Read16(kLayers + kLayerX);
+    const int shown = Picture(guest, margin);
+    if (shown == static_cast<int16_t>(x)) {
+        return false;
+    }
+    guest.Write16(kLayers + kLayerX, static_cast<uint16_t>(shown));
+    guest.R(15) -= 4; // (the routine's first instruction: it keeps r14)
+    guest.Write32(guest.R(15), guest.R(14));
+    guest.Call(kReadyBlock + 2);
+    guest.Write16(kLayers + kLayerX, x);
+    guest.Return();
+    return true;
+}
+
 // DrawWindow, when the picture is wide: the columns beside the game's 22. Then the game's own routine runs.
 bool DrawWindowWide(Guest &guest) {
     const int dots = WideDots();
@@ -313,7 +379,7 @@ bool KeepPlayerInWide(Guest &guest) {
         AddWord(guest, player + kPlayerX, Word(guest, camera + kLayerMoveX));
         AddWord(guest, player + kPlayerY, Word(guest, camera + kLayerMoveY));
     }
-    if (guest.Read8(kPlayerState + kPlayerStateSides) != 2) {
+    if (guest.Read8(kStage + kStageSides) != 2) {
         const int left = LeftEdge(guest, margin), right = RightEdge(guest, margin);
         const int back = carried ? 4 : 8;
         if (const int in = static_cast<int16_t>(Word(guest, player + kPlayerX) - left - 16); in < 0) {
@@ -326,7 +392,7 @@ bool KeepPlayerInWide(Guest &guest) {
     guest.R(4) = player;
     guest.R(5) = camera;
     guest.R(7) = static_cast<uint32_t>(-8);
-    guest.R(14) = kPlayerState;
+    guest.R(14) = kStage;
     guest.Call(kKeepPlayerInRest);
     guest.Return();
     return true;
@@ -452,6 +518,8 @@ void RegisterGame() {
     static const Lift lifts[] = {
         {"DrawSprites", mm8::kDrawSprites, mm8::kDrawSpritesSize, mm8::kDrawSpritesHash, mm8::DrawSpritesWide},
         {"UpdateLayers", mm8::kUpdateLayers, mm8::kUpdateLayersSize, mm8::kUpdateLayersHash, mm8::UpdateLayersWide},
+        {"DrawGauges", mm8::kDrawGauges, mm8::kDrawGaugesSize, mm8::kDrawGaugesHash, mm8::DrawGaugesWide},
+        {"ReadyBlock", mm8::kReadyBlock, mm8::kReadyBlockSize, mm8::kReadyBlockHash, mm8::ReadyBlockWide},
         {"DrawWindow", mm8::kDrawWindow, mm8::kDrawWindowSize, mm8::kDrawWindowHash, mm8::DrawWindowWide},
         {"KeepPlayerIn", mm8::kKeepPlayerIn, mm8::kKeepPlayerInSize, mm8::kKeepPlayerInHash, mm8::KeepPlayerInWide},
         {"LeavePictureDead", mm8::kLeavePictureDead, mm8::kLeavePictureDeadSize, mm8::kLeavePictureDeadHash, mm8::LeavePictureDeadWide},
