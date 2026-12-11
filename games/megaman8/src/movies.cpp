@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The movies' pictures from a PlayStation disc of the game, for a player who has one.
+// PlayStation movies: the picture of the game's movies from a PlayStation disc of it, for a player who has one.
 //
 // Both releases have the same five movies, frame for frame at 15 frames a second, from the same 320 by 240
 // source: the Saturn's are its middle 224 rows, compressed with Cinepak, which at this data rate breaks moving
@@ -17,7 +17,7 @@
 //
 // The disc image is the player's own and is named by the environment variable MM8_PSX_DISC, or by the first
 // line of a file psx_disc.txt beside settings.ini or in the folder the game is started from: its .cue, the .bin
-// of its first track, or the folder they are in. Naming one is what turns this on ("Movie pictures" in the
+// of its first track, or the folder they are in. Naming one is what turns this on ("PlayStation movies" in the
 // menu turns it off again); without one nothing here does anything.
 #include "game.h"
 #include "lift.h"
@@ -140,7 +140,7 @@ namespace {
             }
             if (!named.empty()) {
                 if (g_disc.Open(path)) {
-                    fprintf(stderr, "Movies: pictures from the PlayStation disc %s\n", g_disc.Path().c_str());
+                    fprintf(stderr, "Movies: PlayStation movies from %s\n", g_disc.Path().c_str());
                 } else {
                     fprintf(stderr, "Movies: '%s' (%s) is not a PlayStation disc image this can read; the Saturn's movies are shown\n",
                             named.c_str(), from.c_str());
@@ -239,12 +239,13 @@ void RegisterMovies() {
     };
     RegisterLifts(lifts, std::size(lifts));
     TheGame().features.push_back(
-        {kFeature, "Display", "Movie pictures",
-         "PlayStation: with a PlayStation disc of the game, the movies' pictures come from it; they keep more of what moves than "
-         "the Saturn disc's do. Name your own disc image in the environment variable MM8_PSX_DISC or in a file psx_disc.txt beside "
-         "settings.ini (without one the Saturn's are shown). Saturn: the Saturn disc's own. The sound is the Saturn's either way.",
+        {kFeature, "Display", "PlayStation movies",
+         "On: with a PlayStation disc of the game, its movies are shown in place of the Saturn disc's; they keep more of what "
+         "moves. Choose your own disc image on the Options page of the Windows launcher, or name it in the environment variable "
+         "MM8_PSX_DISC or in a file psx_disc.txt beside settings.ini (without one the Saturn's are shown). Off: the Saturn "
+         "disc's own. The picture comes from the PlayStation disc; the sound stays the Saturn's.",
          0,
-         {"PlayStation", "Saturn"}});
+         {"On", "Off"}});
 }
 
 } // namespace mm8

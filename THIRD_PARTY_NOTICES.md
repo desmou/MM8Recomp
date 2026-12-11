@@ -22,5 +22,14 @@ Inter font and others) is listed, with its license, in
 [satrecomp/recomp-common/THIRD_PARTY_NOTICES.md](satrecomp/recomp-common/THIRD_PARTY_NOTICES.md).
 A program given out as a binary must carry those licenses.
 
-No game data, disc image, BIOS, generated translated code or recording is part of this repository.
+The Windows launcher in `launcher/` is adapted from the launcher of
+[Command Mission Recomp](https://github.com/desmou/MMXCMRecomp) (GPL-3.0-only), by this project's
+maintainer, and `scripts/build_windows.py` and `scripts/prepare_windows.ps1` follow its setup scripts.
+The launcher program has zlib linked into it (the zlib license). The build tools a player's setup
+downloads are the `cmake-clang-v1` pack of
+[retcomm-toolchains](https://github.com/TechnicallyComputers/retcomm-toolchains): LLVM, CMake, Ninja,
+Python, SDL 3 and zlib, each under its own license. None of them is in this repository.
+
+No game data, disc image, BIOS or generated translated code is part of this repository, and no picture
+or sound recorded from the game. The files in `games/megaman8/movies/` are lists of button presses.
 *Mega Man* is a trademark of Capcom; *Sega Saturn* is a trademark of Sega.

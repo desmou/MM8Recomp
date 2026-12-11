@@ -105,6 +105,16 @@ constexpr uint32_t kDrawSprite = 0x06011064;
 // LocalCoordinates returns here, the object in r13.
 constexpr uint32_t kDrawSpriteOrigin = 0x06011176;
 constexpr uint32_t kStageLoopAfterDrawSprites = 0x0020A2AA; // where DrawSprites returns to in the stage's main loop
+// The title screen is a stage of its own whose camera moves by itself, 11 dots a frame, and is put back 0x400
+// dots when it reaches 0x500: its two layers of streaks repeat every two screens (0x200 dots), from the stage's
+// second screen on (the first, left of x 0x100, is empty). Its routine (0x0020952C, 2NDREAD.PRG) does that and
+// then calls DrawSprites and UpdateLayers. (The same is done at 0x00278F50, in a loop of its own that takes a
+// number from 0 to 7 and draws its sprites from x and y 0x100: not seen running, so which screen it is, is not
+// known.)
+constexpr uint32_t kTitleAfterDrawSprites = 0x0020956E; // where DrawSprites returns to in the title screen's routine
+constexpr int kTitleRepeatsTiles = 32;                  // the streaks repeat every so many tiles
+constexpr uint32_t kWeaponGetAfterDrawSprites = 0x00278F68; // and in the routine of the screen that shows a weapon got
+constexpr int kWeaponGetRepeatsTiles = 64;              // whose streaks repeat every so many
 
 // MoveLayer1(r4: layer 1) and MoveLayer2(r4: layer 2): each keeps the layer's old place, then the routine that kLayerMove picks from the layer's table puts the layer where it belongs for
 // layer 0's camera (half its x, a quarter, two thirds, ...: plus the layer's own offsets), or moves it by itself.
@@ -119,10 +129,15 @@ constexpr uint32_t kLayer2Moves = 0x0602B4CC; // long [14]
 constexpr uint32_t kPlayer = 0x0602FF98;
 constexpr uint32_t kPlayerX = 0x0C; // word, in dots of the stage (the fraction is the word after)
 constexpr uint32_t kPlayerY = 0x10; // word
+// byte: what the player is doing. 0 and 1 while a stage starts (1: beaming in, at the start and again after a
+// life is lost), 2 in play, 3 losing a life. Each has its own table of routines, picked by the byte after it.
+constexpr uint32_t kPlayerState = 0x01;
+constexpr uint8_t kPlayerInPlay = 2;
 constexpr uint32_t kPlayerWasX = 0x34; // word: where the player was the frame before
 constexpr uint32_t kPlayerWasY = 0x36;
 
 // How the stage stands: which gauges are shown, and more
+constexpr uint32_t kStageNumber = 0x0602DA86; // byte: 0 the opening stage, 1 Frost Man's, 2 Clown Man's, ... (tools/devsaves.py)
 constexpr uint32_t kStage = 0x0602DA98;
 constexpr uint32_t kStageBoss = 0x00;         // long: not 0 while the boss's gauge is shown
 constexpr uint32_t kStageLifeGauge = 0x0F;    // byte: not 0 while the player's life gauge is shown
@@ -220,6 +235,53 @@ constexpr uint32_t kComeOutAll = 0x06016AA6;
 constexpr uint32_t kComeOutAllSize = 0x30;
 constexpr uint64_t kComeOutAllHash = 0xB45A85F1AFA37F18ull;
 constexpr uint32_t kComeOutIn = 0x06016AD6;
+// The list. The first byte of each: 0x80 while the object is out, or a number of calls of ComeOutIn to wait
+// before it may come out again (every call counts all of them down). An object that goes away by itself has
+// the address of its place in the list at +8 and clears the byte (0x060147AE), or sets it to wait (0x0601479E).
+constexpr uint32_t kComeOutList = 0x0605E870;
+constexpr uint32_t kComeOutEntrySize = 8;
+constexpr uint32_t kComeOutKind = 0x03; // byte: 0xFF ends the list
+//
+// Many objects test where they are against the 4:3 picture by code of their own, with layer 0's x, and go when
+// they are outside it (the platform that rises at the first gap of Tengu Man's stage, 0x00263CE8: less than 56
+// dots left of the picture, or 0x178 or more right of its left edge). So does the game's own code for many
+// more: there are about 240 reads of the camera's x in the two programs.
+
+// HitPlayer(r4: an object) -> r0: 2 when the object touches the player and has hurt them, 0 otherwise. A hit
+// takes the object's strength (+0x45) from the player's life (+0x47) and sets the byte after kPlayerState to 8,
+// which in play is the routine for being thrown back. It does not look at kPlayerState: while the player beams
+// in, 8 is another routine, which moves them 8 dots a frame for good. No stage has an enemy that reaches the
+// player then, with a 4:3 picture.
+constexpr uint32_t kHitPlayer = 0x06015700;
+constexpr uint32_t kHitPlayerSize = 0xAC;
+constexpr uint64_t kHitPlayerHash = 0xF1E7DFB6F058FC75ull;
+
+// QueuePolygon(r4: a polygon): adds a four-cornered shape of one colour to the frame's sprites. A polygon is 0x18
+// bytes: its red, green and blue in bytes 4 to 6, and from +8 its four corners, x then y, a word each, by the
+// 4:3 picture's dots. Its first instruction saves r14.
+constexpr uint32_t kQueuePolygon = 0x060099D8;
+constexpr uint32_t kQueuePolygonSize = 0x194;
+constexpr uint64_t kQueuePolygonHash = 0xE98CD63A3EC4FBFDull;
+constexpr uint32_t kPolygonCorners = 0x08;
+// The wipes that close and open a screen (the pinwheel at a stage's start and nine more, each with a routine
+// for closing and one for opening: the twenty are listed at 0x0602B208) are made of such polygons, black ones
+// that cover the 4:3 picture bit by bit. Their code, from the first routine to the end of the last:
+constexpr uint32_t kWipes = 0x0600E358;
+constexpr uint32_t kWipesEnd = 0x06010570;
+
+// FlockStart(r4: the object) (2NDREAD.PRG): the first routine of the birds of the opening stage. The one in the
+// stage's list (its second byte there has bit 6 set) makes three more, each 0x14A dots right of layer 0's x (10
+// dots outside the picture) at a height of its own, and they fly left across the picture. Its first instruction
+// saves r14.
+constexpr uint32_t kFlockStart = 0x0026B37C;
+constexpr uint32_t kFlockStartSize = 0xEE;
+constexpr uint64_t kFlockStartHash = 0x37792B806EE01D52ull;
+// FlockFly(r4: the object): their routine from then on. The one from the list makes more as it goes, up to
+// eight at a time, each at the same place by layer 0's x. Its first instruction saves r14 as well.
+constexpr uint32_t kFlockFly = 0x0026B4FC;
+constexpr uint32_t kFlockFlySize = 0x20C;
+constexpr uint64_t kFlockFlyHash = 0x0ABF6C4E15A2A4E1ull;
+constexpr uint32_t kFlockLeads = 0x40; // the bit of an object's byte 7 that says it is the one from the list
 
 // --- The movies ---------------------------------------------------------------------------------------------
 //
