@@ -1,0 +1,7 @@
+# LF everywhere, on every system: the toolkit's shell scripts need it
+* text=auto eol=lf
+# satrecomp/ is a byte-for-byte copy of the toolkit (satrecomp/COMMIT has its hashes)
+satrecomp/** -text
+*.png binary
+*.ico binary
+*.icns binary
