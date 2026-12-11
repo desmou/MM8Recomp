@@ -18,7 +18,9 @@ zlib; the `cmake-clang-v1` pack's `env` script sets all of it):
 python launcher/package.py
 ```
 
-writes `dist/<version>-<sixteen digits>/Mega-Man-8-Recomp-Windows-x64.exe`, about 3 MB. What goes
+writes `dist/<version>-<sixteen digits>/Mega-Man-8-Recomp-Windows-x64.exe`, about 3 MB, and beside
+it `Mega-Man-8-Recomp-v<version>-Windows-x64.zip`: the same program with `recomplauncher.json`, for
+RecompLauncher (below). What goes
 into it is the files git tracks here that a player's build or the Read me button needs
 (`launcher/package.py` lists them, and refuses the file types of disc images, saves and programs);
 `python launcher/package.py --check` says how many without building.
@@ -77,6 +79,18 @@ then removes the older build.
 not the right one gets `wrong-input game <reason>` and exit code 2. `--play` starts the game and
 waits for it. With `RECOMPLAUNCHER=1` or `RECOMPLAUNCHER_DATA` set, the folder RecompLauncher names
 takes the place of `Data`.
+
+[`recomplauncher.json`](../recomplauncher.json), at the top of this repository, tells
+[RecompLauncher](https://recomplauncher.com) all of this: what to ask the player for (the Saturn
+disc, and the PlayStation disc if they want its movies), the setup step, how to start the game,
+where saves, settings and logs are, and the options it shows (window, aspect ratio, smooth motion).
+It reaches players only in the release zip, so both the zip and the program go in every release.
+Its `prepare.done` names the folder a build is made in, which changes whenever what a build is made
+from does: `launcher/package.py` refuses to package while the file is behind, and says what to
+write. To try it, unpack the zip into a folder and add that folder in RecompLauncher under
+Settings → Developers → Developer tools → Add a build.
+
+This program does not update itself, with RecompLauncher or without.
 
 Starting the program with the path of a disc image (or dropping the image on it) opens the window
 and sets the game up from that disc.

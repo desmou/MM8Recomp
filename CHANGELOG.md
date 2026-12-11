@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- RecompLauncher support: `recomplauncher.json`, and a release zip
+  (`Mega-Man-8-Recomp-v<version>-Windows-x64.zip`) that carries it beside the launcher. Under
+  RecompLauncher everything the port writes is in the folder RecompLauncher gives it.
+
 ## 0.1.0
 
 The first public preview. The game is built on your own computer from this source and your own
