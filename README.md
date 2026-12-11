@@ -32,7 +32,7 @@ played it in a window or listened to it yet.
 | | |
 | --- | --- |
 | Start-up | Starts with no BIOS image; reads the disc's files; both CPUs run. |
-| Movies | The Capcom logo and the opening movie play, with sound. **The picture is wrong**: striped, and doubled side by side. |
+| Movies | The Capcom logo and the opening movie play, with sound, and the picture is whole. (It was striped until the toolkit learned vertical cell scroll: see below.) |
 | Title and menus | The title screen and the weapon menu look right. |
 | The game | The opening stage plays: running, jumping, shooting, enemies, scrolling, the life bar. Not seen past it. |
 | Translation | Every block those runs reach is translated; the toolkit's check finds the translated code and the interpreter the same for 9,000 frames, and two runs alike. |
@@ -40,9 +40,14 @@ played it in a window or listened to it yet.
 
 Known to be missing in the toolkit, and asked for by this game:
 
-- What the movies' screen asks for (vertical cell scroll or mosaic on NBG0): the cause of the
-  striped picture.
 - Colour calculation (transparency between the VDP2's layers), asked for on most lines of the stage.
+
+Added to the toolkit for this game, and not in satrecomp's own repository yet:
+
+- Vertical cell scroll on NBG0 and NBG1 (2026-12-10). The movies keep their picture sheared in video
+  memory and straighten it with this and line scroll. It is written from how the hardware is
+  documented and from what this game's tables hold; it has not been compared with a console or with
+  the toolkit's reference build.
 
 Not looked at yet: saves, the CD audio track, the picture drawn by the graphics card, every stage
 after the first.
@@ -88,7 +93,7 @@ to `build/megaman8/`. Both are made from the game and are never committed.
 | Path | What |
 | --- | --- |
 | `games/megaman8/` | `game.cfg` (the disc this is made from) and `movies/` (input recordings for the checks) |
-| `satrecomp/` | A copy of the toolkit, made by its `tools/sync-toolkit.sh`. Never changed here: changes go to the toolkit's own repository and are copied in. `satrecomp/COMMIT` says which commit it is. |
+| `satrecomp/` | A copy of the toolkit, made by its `tools/sync-toolkit.sh`. Never changed here: changes go to a clone of the toolkit's repository and are copied in. `satrecomp/COMMIT` says which commit it is: at present satrecomp `0a17107` and one commit on top of it (vertical cell scroll) that is not in satrecomp's repository yet. |
 | `tools/dev.py` | The build steps for a system without make |
 
 ## License
