@@ -7,8 +7,6 @@ game built from your own disc on your PC, and starts it. Nothing of the game is 
 kind of launcher [Command Mission Recomp](https://github.com/desmou/MMXCMRecomp) has, and its window
 and packaging code came from there.
 
-There is no download of it yet: the port is not released. This page is for building and trying it.
-
 ## Building it
 
 With the build tools on the search path (clang++ of an LLVM-MinGW toolchain with its windres, and
@@ -18,7 +16,7 @@ zlib; the `cmake-clang-v1` pack's `env` script sets all of it):
 python launcher/package.py
 ```
 
-writes `dist/<version>-<sixteen digits>/Mega-Man-8-Recomp-Windows-x64.exe`, about 3 MB, and beside
+writes `dist/<version>-<sixteen digits>/Mega-Man-8-Recomp-Windows-x64.exe`, about 6 MB (half of it the updater, WinSparkle), and beside
 it `Mega-Man-8-Recomp-v<version>-Windows-x64.zip`: the same program with `recomplauncher.json`, for
 RecompLauncher (below). What goes
 into it is the files git tracks here that a player's build or the Read me button needs
@@ -27,7 +25,9 @@ into it is the files git tracks here that a player's build or the Read me button
 
 ## What a player does
 
-1. Puts the program in a folder of its own, such as `C:\Games\Mega Man 8`, and starts it.
+1. Starts the program, and chooses where it lives: **Install** (for this Windows user, with a Start
+   menu shortcut) or **Keep it in this folder** (portable: a `Data` folder beside the program). A
+   program with a `Data` folder beside it already is portable and does not ask.
 2. Clicks **Choose disc…** and picks the image of their Mega Man 8 (USA) Saturn disc: its `.cue`
    file with the `.bin` files beside it, or an `.iso`.
 3. Waits while the game is built: two to three minutes on a fast PC. The window shows how far it is.
@@ -42,7 +42,12 @@ The disc image is only ever read, and is needed every time the game is played.
 
 ## Where things are kept
 
-Everything is in `Data`, beside the program:
+Everything is in one folder: `Data` beside the program when it is portable, and
+`%LOCALAPPDATA%\Mega Man 8 Recomp` when it is installed. The installed program itself is
+`%LOCALAPPDATA%\Programs\Mega Man 8 Recomp\Mega Man 8 Recomp.exe`, and the Start menu shortcut
+is `Mega Man 8 Recomp`. Neither needs administrator rights, and nothing goes in the registry. To
+remove an installed launcher, delete those two folders and the shortcut (back up `saves` first). The
+folder, named `Data` below for both:
 
 | Path | What |
 | --- | --- |
@@ -52,6 +57,7 @@ Everything is in `Data`, beside the program:
 | `Data/launcher.ini` | The disc chosen, and the Options page's choices |
 | `Data/settings.ini`, `Data/saves/` | The game's own settings, and its saves |
 | `Data/logs/` | `setup.log` and `play.log` |
+| `Data/Updater/` | The updater (`WinSparkle.dll` and its license) and `updates.ini` |
 
 The digits under `Installations` name what a build is made from (the game's sources, the toolkit,
 the recordings, the build scripts). A launcher made from other sources builds the game again and
@@ -65,25 +71,59 @@ then removes the older build.
   ([PSX_MOVIES.md](PSX_MOVIES.md)). They are used the next time the game starts. The rest of the
   game's options are in its own menu, which Esc opens while playing.
 - **Controls**: what each Saturn button is on a keyboard and on a gamepad.
-- **Build**: Build again, Choose another disc…, the log, the Data folder and the Read me.
+- **Build**: Build again, Choose another disc…, the log, the Data folder, the Read me, and the
+  launcher's updates: Check for updates, and Check for updates once a day (on at first).
+
+## Updates
+
+The launcher updates itself through [WinSparkle](https://github.com/vslavik/winsparkle) 0.9.4
+(pinned by its SHA-256, as Command Mission Recomp pins it). Once a day, and when Check for updates is
+clicked, it reads `appcast.xml` from the newest release; when that names a newer version, WinSparkle
+shows its notes and, if the player agrees, downloads the new launcher and checks its Ed25519
+signature against the public key the launcher was built with. Only then does the new launcher wait
+for the old one to close, take its place (installed or portable, wherever it is), and start. The
+`Data` folder is kept, and the game is built again from the disc the next time, as for any new
+version. The check runs in a process of its own, so a slow connection never holds up Play.
+
+There are no updates under RecompLauncher, which installs every release itself: `--install`,
+`--check-release` and `--apply-update` refuse to run there, and the Build page says RecompLauncher
+keeps the game up to date. A launcher built without `launcher/update-key.pub` has no updates either.
+
+Making a release with updates, after packaging:
+
+```sh
+python launcher/appcast.py keygen PATH/mm8-update.key   # once: the key (its public half: launcher/update-key.pub)
+python launcher/appcast.py feed dist/<version>-<digits> PATH/mm8-update.key
+```
+
+and upload `appcast.xml` with the release. The private key stays out of this repository (`keygen`
+refuses a path inside it; `.gitignore` and `tools/audit.sh` refuse `*.key`). Whoever has it can sign
+an update that every launcher installs, and a lost key means a launcher that can only be updated by
+downloading it again.
 
 ## For RecompLauncher, and for scripts
 
 ```text
+--install
 --prepare-content [--game=DISC] [--rebuild]
 --play [--game=DISC] [--fullscreen|--windowed] [--aspect=16:9|4:3]
-       [--smooth-motion=menu|off|120|180|240] [--psx-disc=DISC]
+       [--smooth-motion=menu|off|120|180|240] [--scaling=menu|sharp|whole|smooth]
+       [--vsync=off|on] [--psx-disc=DISC]
 ```
 
+`--install` installs the program for this Windows user, with no window, and prints where.
 `--prepare-content` builds with no window and prints `progress <0..1> <text>` lines; a disc that is
 not the right one gets `wrong-input game <reason>` and exit code 2. `--play` starts the game and
-waits for it. With `RECOMPLAUNCHER=1` or `RECOMPLAUNCHER_DATA` set, the folder RecompLauncher names
+waits for it; `--scaling` and `--vsync` are for that start alone (the game's own settings are
+left as they are when they are not given). With `RECOMPLAUNCHER=1` or `RECOMPLAUNCHER_DATA` set, the folder RecompLauncher names
 takes the place of `Data`.
 
 [`recomplauncher.json`](../recomplauncher.json), at the top of this repository, tells
 [RecompLauncher](https://recomplauncher.com) all of this: what to ask the player for (the Saturn
 disc, and the PlayStation disc if they want its movies), the setup step, how to start the game,
-where saves, settings and logs are, and the options it shows (window, aspect ratio, smooth motion).
+where saves, settings and logs are, and the options it shows (window, aspect ratio, smooth motion,
+scaling, VSync). Its `dumps` entry is Redump's record of the disc's data track (Track 1 of
+T-1216H, the Anniversary Collector's Edition), for RecompLauncher's verified badge.
 It reaches players only in the release zip, so both the zip and the program go in every release.
 Its `prepare.done` names the folder a build is made in, which changes whenever what a build is made
 from does: `launcher/package.py` refuses to package while the file is behind, and says what to
@@ -117,8 +157,8 @@ Neither shows a window. `MM8_DATA` names another folder than `Data` for a test, 
   accented one: the launcher starts the game in its Data folder and names `settings.ini` from
   there, which avoids it. Both want mending in the toolkit (a UTF-8 code page for the game program
   would do it).
-- Keys and buttons cannot be changed in this launcher. The toolkit's own launcher (`make launcher`,
-  or `python tools/dev.py launcher`) has a page for it.
-- No updater, no Start menu installation, no artwork of its own beyond what it draws: those wait
-  for a release.
+- Keys and buttons are changed in the game's own menu (Esc while playing), not in this launcher.
+- No artwork of its own beyond what it draws, and the program is not signed (Windows SmartScreen may
+  warn about it).
+- No entry in Windows' list of installed apps: an installed launcher is removed by hand (above).
 - The setup's `prepare_windows.ps1` shows no progress while the tools download.

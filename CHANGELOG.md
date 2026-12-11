@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.2
+
+- The launcher can be installed for the Windows user (Install: a Start menu shortcut, the game and
+  saves in `%LOCALAPPDATA%\Mega Man 8 Recomp`) or kept in its folder as before. A launcher that
+  already has its `Data` folder carries on as it was.
+- The launcher updates itself: once a day, or on the Build page's Check for updates, it reads the
+  newest release's signed update feed, and installs a newer launcher when the player agrees. Never
+  under RecompLauncher. This version is the first that checks, so updates are noticed from the
+  next one on.
+- RecompLauncher shows two more display settings, Scaling (sharp, whole pixels, smooth) and VSync,
+  gives a verified badge to a disc that matches Redump's record, and lists Vulkan as what the game
+  draws with. The launcher's `--play` takes `--scaling=` and `--vsync=` for them.
+- VSync, a new setting of the toolkit's (off by default, as before): on, a picture waits for the
+  screen's refresh and does not tear; the game's speed does not change.
+
 ## 0.1.1
 
 - RecompLauncher support: `recomplauncher.json`, and a release zip
