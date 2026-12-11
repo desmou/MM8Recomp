@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.1.0 (not tagged yet)
+## 0.1.0
 
-The first public preview. It is built from this source and your own disc; there is no program to
-download.
+The first public preview. The game is built on your own computer from this source and your own
+disc; on Windows the release's launcher does that for you (launcher/notes-0.1.0.md).
 
 - The game starts with no BIOS image and plays its movies, title, menus and opening stage on
   translated code. The toolkit's check finds the translated code and the interpreter the same for
@@ -19,7 +19,7 @@ download.
   `python tools/dev.py launcher` starts the launcher. On Windows the programs are linked statically.
 - A Windows launcher of the kind Command Mission Recomp has (docs/LAUNCHER.md): one program that
   carries the sources and builds the game from a player's disc, with `scripts/` as its setup. It is
-  built with `python launcher/package.py`; no program is given out yet.
+  built with `python launcher/package.py`, and is the release's download.
 - In the toolkit copy, and not in satrecomp's own repository yet: vertical cell scroll, widescreen
   for a game without a 3D floor, the pictures in between frames, and colour calculation.
 

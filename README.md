@@ -7,11 +7,13 @@ made by static recompilation on [satrecomp](https://github.com/tmcleroy/satrecom
 code is translated to C++ ahead of time and runs on satrecomp's own machine: no emulator and no BIOS
 image is part of the port.
 
-> **An early preview, and one you build yourself.** The game starts, its movies, title and menus
+> **An early preview, built on your own computer.** The game starts, its movies, title and menus
 > run, and the opening stage and the first four robot masters' stages have been played, to a boss
 > beaten and its weapon got. The other stages have only been seen at their starts, in runs with no
-> window. Widescreen is experimental. There is no program to download: the port is made on your own computer
-> from this source and your own disc ([Playing](#playing)). See [Status](#status) for what is wrong
+> window. Widescreen is experimental. No game is downloaded: on Windows,
+> [the launcher](https://github.com/desmou/MM8Recomp/releases/latest) builds the port on your own
+> computer from this source and your own disc; elsewhere you build it yourself
+> ([Playing](#playing)). See [Status](#status) for what is wrong
 > and what has not been looked at.
 
 **No game files are included.** You need a disc image you made from your own *Mega Man 8* (USA)
@@ -100,8 +102,10 @@ MSYS2's GCC, and on Linux and macOS, only the building is tried, by this reposit
 no disc. Nobody has played there yet.
 
 On Windows there is also a launcher of the kind Command Mission Recomp has: one program that does
-the build for a player, in a window, from nothing but their disc. It is not given out yet;
-[docs/LAUNCHER.md](docs/LAUNCHER.md) says how to build and try it.
+the build for a player, in a window, from nothing but their disc. Download
+**Mega-Man-8-Recomp-Windows-x64.exe** from the
+[latest release](https://github.com/desmou/MM8Recomp/releases/latest), open it and click
+**Choose disc…**; [docs/LAUNCHER.md](docs/LAUNCHER.md) says what it does and how it is built.
 
 ### Controls
 
