@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Japanese voices: the scenes' spoken lines from the player's Japanese PlayStation disc (Rockman 8: Metal Heroes,
-// SLPS-00630), in place of the English ones. The text stays the Saturn disc's.
+// Japanese voices: the spoken lines from the player's Japanese disc of the game, in place of the English ones: the
+// Saturn's (Rockman 8, T-1214G) or the PlayStation's (Rockman 8: Metal Heroes, SLPS-00630). The text stays the
+// Saturn disc's.
+//
+// The Japanese Saturn disc has the same banks of samples as the English one, voice for voice and layer for layer
+// (only the samples of the lines, and the pitch the layers play them at, differ), and its lines fit below the
+// music as they are. So each bank of a file of the English disc that the Japanese one has differently takes the
+// Japanese bank up to the music, the music staying the English disc's: that is all of the lines, those of the
+// shared bank (COMMON.PAC) too. The PlayStation's lines are fewer; they are found as follows.
 //
 // The Saturn keeps a scene's music and its spoken lines together, as one bank of samples for the sound chip: the
 // second entry of a .PAC file of 0x28500 bytes or so (ST00A.PAC, BS01B.PAC, ...), loaded at the top of sound RAM.
@@ -22,8 +29,8 @@
 // a clip the Japanese disc does not have as the table says, is left English.
 //
 // The disc is named by the environment variable MM8_VOICE_DISC, or by the first line of a file voice_disc.txt
-// beside settings.ini or in the folder the game is started from: its .cue, the .bin of its first track, or the
-// folder they are in. Naming one is what turns this on ("Japanese voices" in the menu turns it off again, from the
+// beside settings.ini or in the folder the game is started from: its .cue, the .bin of its first track, its .mds
+// or .mdf, an .iso, or the folder they are in. Naming one is what turns this on ("Japanese voices" in the menu turns it off again, from the
 // next scene).
 //
 // (A check for developers: MM8_VOICES_CHECK=1 rebuilds every bank at the drive's first read, and says how each went.)
@@ -51,6 +58,7 @@ namespace {
     constexpr char kFeature[] = "japanese_voices";
 
     constexpr uint32_t kToneBank = 0x203;            // the Saturn PAC's entry with the samples (big-endian)
+    constexpr uint32_t kSharedBank = 0x202;          // COMMON.PAC's, with the sounds of every stage (no music)
     constexpr uint32_t kVabHeader = 4, kVabBody = 0x201; // the PlayStation's (little-endian)
     constexpr uint32_t kFirstFrame = 150;            // the frame address of the data track's first sector
     constexpr uint32_t kMusic = 0x26000;             // where a bank's music is
@@ -58,16 +66,18 @@ namespace {
 
     PsxDisc g_disc;
     bool g_looked = false;
+    bool g_saturn = false; // the Japanese disc is the Saturn's
 
     // Where the files with voices are on the Saturn disc, by frame address
     struct Place {
         uint32_t first = 0, size = 0;
-        const voices::Bank *bank = nullptr;
+        std::string name;
+        const voices::Bank *bank = nullptr; // (the PlayStation's lines)
     };
     std::vector<Place> g_places;
     bool g_placed = false;
-    // The files rebuilt (an empty one: it could not be, and the disc's is read)
-    std::map<const voices::Bank *, std::vector<uint8_t>> g_built;
+    // The files rebuilt, by place (an empty one: it could not be, or need not, and the disc's is read)
+    std::map<size_t, std::vector<uint8_t>> g_built;
 
     uint32_t Be16(const uint8_t *p) {
         return static_cast<uint32_t>(p[0] << 8 | p[1]);
@@ -115,16 +125,26 @@ namespace {
             const std::filesystem::path path = NamedDisc("MM8_VOICE_DISC", "voice_disc.txt", named, from);
             if (!named.empty()) {
                 std::vector<uint8_t> system;
-                if (!g_disc.Open(path)) {
-                    fprintf(stderr, "Voices: '%s' (%s) is not a PlayStation disc image this can read; the English voices are heard\n",
+                if (g_disc.Open(path, "SEGA SEGASATURN")) {
+                    // The Saturn's: its product number, in the header of its first sector
+                    g_saturn = true;
+                    if (!g_disc.ReadSector(0, system) || memcmp(&system[0x20], "T-1214G ", 8) != 0) {
+                        fprintf(stderr, "Voices: '%s' is not Rockman 8 for the Saturn (T-1214G); the English voices are heard\n",
+                                g_disc.Path().c_str());
+                        g_disc = PsxDisc();
+                    }
+                } else if (!g_disc.Open(path)) {
+                    fprintf(stderr, "Voices: '%s' (%s) is not a Saturn or PlayStation disc image this can read; the English voices are heard\n",
                             named.c_str(), from.c_str());
                 } else if (!g_disc.ReadFile("SYSTEM.CNF", system) ||
                            std::string(system.begin(), system.end()).find("SLPS_006.30") == std::string::npos) {
                     fprintf(stderr, "Voices: '%s' is not Rockman 8: Metal Heroes for the PlayStation (SLPS-00630); the English voices are heard\n",
                             g_disc.Path().c_str());
                     g_disc = PsxDisc();
-                } else {
-                    fprintf(stderr, "Voices: Japanese voices from %s\n", g_disc.Path().c_str());
+                }
+                if (g_disc.IsOpen()) {
+                    fprintf(stderr, "Voices: Japanese voices from %s (the %s's)\n", g_disc.Path().c_str(),
+                            g_saturn ? "Saturn" : "PlayStation");
                 }
             }
         }
@@ -150,9 +170,16 @@ namespace {
                 }
                 std::string name(reinterpret_cast<const char *>(sector + at + 33), length);
                 name = name.substr(0, name.find(';'));
+                const uint32_t first = kFirstFrame + Le32(sector + at + 2), size = Le32(sector + at + 10);
+                if (g_saturn) {
+                    if (name.size() > 4 && name.compare(name.size() - 4, 4, ".PAC") == 0) {
+                        g_places.push_back({first, size, name, nullptr});
+                    }
+                    continue;
+                }
                 for (const voices::Bank &bank : voices::kBanks) {
                     if (name == std::string(bank.name) + ".PAC") {
-                        g_places.push_back({kFirstFrame + Le32(sector + at + 2), Le32(sector + at + 10), &bank});
+                        g_places.push_back({first, size, name, &bank});
                     }
                 }
             }
@@ -440,6 +467,74 @@ namespace {
         return true;
     }
 
+    // A bank's voices (u16 offsets: four tables, then one per voice; a voice: 4 bytes, byte 2 its layers less one,
+    // then 0x20 bytes a layer) and where the samples its layers play end; false: not a bank as expected
+    bool Voices(const uint8_t *bank, size_t size, std::vector<uint32_t> &offsets, size_t &layers, size_t &end) {
+        offsets.clear();
+        layers = end = 0;
+        for (uint32_t i = 0; offsets.empty() || i < offsets[0]; i += 2) {
+            if (i + 2 > size || offsets.size() > 512) {
+                return false;
+            }
+            offsets.push_back(Be16(bank + i));
+        }
+        for (size_t v = 4; v < offsets.size(); v++) {
+            if (offsets[v] + 4 > size) {
+                return false;
+            }
+            for (uint32_t l = 0; l <= bank[offsets[v] + 2]; l++, layers++) {
+                const uint32_t at = offsets[v] + 4 + 0x20 * l;
+                if (at + 0x20 > size) {
+                    return false;
+                }
+                const uint32_t r0 = Be16(bank + at + 2), start = (r0 & 0xF) << 16 | Be16(bank + at + 4);
+                end = std::max<size_t>(end, start + Be16(bank + at + 8) * ((r0 & 0x10) ? 1 : 2));
+            }
+        }
+        return offsets.size() > 4;
+    }
+
+    // A file with the Japanese Saturn disc's banks, up to the music; false: none of its banks differs, or none could
+    // be taken
+    bool TakeSaturnBanks(const std::string &name, PsxDisc &disc, std::vector<uint8_t> &file) {
+        std::vector<uint8_t> japanese;
+        if (!satrecomp::ReadDiscFile(name, file) || !disc.ReadFile(name, japanese)) {
+            return false;
+        }
+        bool taken = false;
+        for (const uint32_t type : {kSharedBank, kToneBank}) {
+            size_t at = 0, size = 0, from = 0, length = 0;
+            if (!Entry(file, true, type, at, size) || !Entry(japanese, true, type, from, length) ||
+                (size == length && memcmp(&file[at], &japanese[from], size) == 0)) {
+                continue;
+            }
+            // The same voices and layers; the Japanese samples end below the English bank's music (if it has
+            // music: a count of songs and their offsets at 0x26000), or within its size
+            std::vector<uint32_t> english, ours;
+            size_t layers = 0, theirs = 0, end = 0, theirEnd = 0;
+            if (!Voices(&file[at], size, english, layers, end) || !Voices(&japanese[from], length, ours, theirs, theirEnd) ||
+                english != ours || layers != theirs) {
+                fprintf(stderr, "Voices: %s: its bank is not the Japanese disc's voice for voice; its voices stay English\n", name.c_str());
+                continue;
+            }
+            const uint32_t songs = size >= kMusic + 6 ? Be16(&file[at + kMusic]) : 0;
+            const bool music = songs > 0 && songs <= 64 && Be32(&file[at + kMusic + 2]) == 2 + 4 * songs && end <= kMusic;
+            const size_t limit = music ? kMusic : size;
+            if (theirEnd > limit || (!music && length > size)) {
+                fprintf(stderr, "Voices: %s: the Japanese bank does not fit the English one's place; its voices stay English\n", name.c_str());
+                continue;
+            }
+            std::fill(file.begin() + static_cast<std::ptrdiff_t>(at), file.begin() + static_cast<std::ptrdiff_t>(at + limit), 0);
+            std::copy(&japanese[from], &japanese[from] + std::min(length, limit), file.begin() + static_cast<std::ptrdiff_t>(at));
+            taken = true;
+            if (getenv("MM8_VOICES_CHECK")) {
+                fprintf(stderr, "Voices: %s: the Japanese bank, samples up to 0x%zX%s\n", name.c_str(), theirEnd,
+                        music ? ", with the English music" : "");
+            }
+        }
+        return taken;
+    }
+
     // The CD drive reads a sector: one of a file with voices is given from the rebuilt file
     void Filter(uint32_t frameAddress, uint8_t *data) {
         if (satrecomp::FeatureValue(kFeature) != 0) {
@@ -452,26 +547,31 @@ namespace {
         if (!g_placed) {
             FindPlaces();
             if (getenv("MM8_VOICES_CHECK")) {
+                size_t taken = 0;
                 for (const Place &place : g_places) {
                     std::vector<uint8_t> file;
-                    if (!Rebuild(*place.bank, *disc, file)) {
+                    if (g_saturn ? TakeSaturnBanks(place.name, *disc, file) : Rebuild(*place.bank, *disc, file)) {
+                        taken++;
+                    } else if (!g_saturn) {
                         fprintf(stderr, "Voices: %s.PAC: left English\n", place.bank->name);
                     }
                 }
-                fprintf(stderr, "Voices: %zu files with voices found on the disc, of %zu\n", g_places.size(), std::size(voices::kBanks));
+                fprintf(stderr, "Voices: %zu files with Japanese voices, of %zu looked at\n", taken, g_places.size());
             }
         }
-        for (const Place &place : g_places) {
+        for (size_t p = 0; p < g_places.size(); p++) {
+            const Place &place = g_places[p];
             if (frameAddress < place.first || frameAddress >= place.first + (place.size + 2047) / 2048) {
                 continue;
             }
-            auto built = g_built.find(place.bank);
+            auto built = g_built.find(p);
             if (built == g_built.end()) {
                 std::vector<uint8_t> file;
-                if (!Rebuild(*place.bank, *disc, file) || file.size() != place.size) {
+                if (!(g_saturn ? TakeSaturnBanks(place.name, *disc, file) : Rebuild(*place.bank, *disc, file)) ||
+                    file.size() != place.size) {
                     file.clear();
                 }
-                built = g_built.emplace(place.bank, std::move(file)).first;
+                built = g_built.emplace(p, std::move(file)).first;
             }
             const size_t from = static_cast<size_t>(frameAddress - place.first) * 2048;
             if (from < built->second.size()) {
@@ -487,8 +587,9 @@ void RegisterVoices() {
     satrecomp::SetDiscSectorFilter(Filter);
     satrecomp::TheGame().features.push_back(
         {kFeature, "Sound", "Japanese voices",
-         "On: with the Japanese PlayStation disc of the game (Rockman 8: Metal Heroes, SLPS-00630), the scenes' spoken lines "
-         "are its Japanese ones; the text stays English. Choose your own disc image on the Options page of the Windows "
+         "On: with a Japanese disc of the game, the spoken lines are its Japanese ones; the text stays English. The "
+         "Japanese Saturn disc (Rockman 8, T-1214G) gives all of them; the Japanese PlayStation disc (Rockman 8: Metal "
+         "Heroes, SLPS-00630) the scenes' lines. Choose your own disc image on the Options page of the Windows "
          "launcher, or name it in the environment variable MM8_VOICE_DISC or in a file voice_disc.txt beside settings.ini "
          "(without one the English voices are heard). Off: the English voices. A change is heard from the next scene. The "
          "movies keep their English voices.",
