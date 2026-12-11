@@ -361,7 +361,13 @@ bool PsxDisc::Find(const std::string &file, File &found) {
     }
     found.sector = sector;
     found.sectors = (size + 2047) / 2048;
+    found.size = size;
     return true;
+}
+
+bool PsxDisc::ReadFile(const std::string &file, std::vector<uint8_t> &data) {
+    File found;
+    return Find(file, found) && found.size <= (16u << 20) && Data(found.sector, found.size, data);
 }
 
 // Gathers a frame's pieces from the sectors `from` to `to` of a file. `past`: a later frame's piece came first.

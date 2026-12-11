@@ -119,25 +119,35 @@ namespace {
         return {};
     }
 
+} // namespace
+
+std::filesystem::path NamedDisc(const char *variable, const char *list, std::string &named, std::string &from) {
+    std::filesystem::path path;
+    named.clear();
+    if (const char *value = getenv(variable); value && *Trimmed(value).c_str()) {
+        named = Trimmed(value);
+        from = variable;
+        path = named; // (as the system gives it)
+    }
+    const std::string beside = satrecomp::DataFilePath(list);
+    for (const std::string &file : {beside, std::string(list)}) {
+        if (named.empty() && !file.empty()) {
+            named = FirstLine(file);
+            from = file;
+            path = std::u8string(named.begin(), named.end());
+        }
+    }
+    return path;
+}
+
+namespace {
+
     // The player's PlayStation disc, looked for once
     PsxDisc *Disc() {
         if (!g_looked) {
             g_looked = true;
             std::string named, from;
-            std::filesystem::path path;
-            if (const char *variable = getenv("MM8_PSX_DISC"); variable && *Trimmed(variable).c_str()) {
-                named = Trimmed(variable);
-                from = "MM8_PSX_DISC";
-                path = named; // (as the system gives it)
-            }
-            const std::string beside = satrecomp::DataFilePath("psx_disc.txt");
-            for (const std::string &list : {beside, std::string("psx_disc.txt")}) {
-                if (named.empty() && !list.empty()) {
-                    named = FirstLine(list);
-                    from = list;
-                    path = std::u8string(named.begin(), named.end());
-                }
-            }
+            const std::filesystem::path path = NamedDisc("MM8_PSX_DISC", "psx_disc.txt", named, from);
             if (!named.empty()) {
                 if (g_disc.Open(path)) {
                     fprintf(stderr, "Movies: PlayStation movies from %s\n", g_disc.Path().c_str());

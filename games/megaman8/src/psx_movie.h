@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The movies of a PlayStation disc: reads a disc image and decodes single frames of its STR movies.
+// The movies of a PlayStation disc: reads a disc image and decodes single frames of its STR movies; and reads its
+// other files (voices.cpp).
 //
 // A PlayStation movie is a file whose sectors carry, in turn, pieces of pictures and sound. A picture is
 // 16 by 16 dot macroblocks, each six 8 by 8 blocks (two of colour, four of brightness), each block a DC
@@ -35,6 +36,10 @@ public:
     // data that is not a picture this decodes (then `pixels` is not to be used).
     bool Frame(const std::string &file, uint32_t number, std::vector<uint32_t> &pixels, int &width, int &height);
 
+    // A whole file (of mode 2 form 1 sectors, as all but the movies are), by its path on the disc
+    // ("SOUND/PBGM00.PAC"); false: no such file
+    bool ReadFile(const std::string &file, std::vector<uint8_t> &data);
+
     // How many frames a movie has (the number of its last one); 0: no such file, or not a movie
     uint32_t Frames(const std::string &file);
 
@@ -44,7 +49,7 @@ public:
 
 private:
     struct File {
-        uint32_t sector = 0, sectors = 0;
+        uint32_t sector = 0, sectors = 0, size = 0;
         // Where a frame was last found: the frame's number and the sector after its last piece
         uint32_t lastNumber = 0, lastEnd = 0;
     };
