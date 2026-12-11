@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/desmou/MM8Recomp/actions/workflows/ci.yml/badge.svg)](https://github.com/desmou/MM8Recomp/actions/workflows/ci.yml)
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 An unofficial native PC port, in progress, of the Sega Saturn version of *Mega Man 8* (USA, 1997),
 made by static recompilation on [satrecomp](https://github.com/tmcleroy/satrecomp). The game's SH-2
 code is translated to C++ ahead of time and runs on satrecomp's own machine: no emulator and no BIOS
