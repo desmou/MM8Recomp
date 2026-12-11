@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4
+
+- Japanese voices from the Japanese Saturn disc too (Rockman 8, T-1214G): all of the lines, the shared
+  sounds' and the boss rooms' scenes' included, taken from its sound banks as they are. The Japanese
+  disc may be named by its .mds or .mdf, or an .iso, as well.
+
 ## 0.1.3
 
 - Japanese voices (an undub): with the Japanese PlayStation disc (Rockman 8: Metal Heroes, SLPS-00630),

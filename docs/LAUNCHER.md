@@ -68,7 +68,7 @@ then removes the older build.
 - **Home**: Choose disc…, Build game or Play, whichever is next, and how far a build is.
 - **Options**: widescreen (marked experimental: [WIDESCREEN.md](WIDESCREEN.md)), starting in full screen, smooth motion
   ([SMOOTH_MOTION.md](SMOOTH_MOTION.md)), PlayStation movies, from your PlayStation disc
-  ([PSX_MOVIES.md](PSX_MOVIES.md)), and Japanese voices, from your Japanese PlayStation disc
+  ([PSX_MOVIES.md](PSX_MOVIES.md)), and Japanese voices, from your Japanese Saturn or PlayStation disc
   ([JAPANESE_VOICES.md](JAPANESE_VOICES.md)). They are used the next time the game starts. The rest of the
   game's options are in its own menu, which Esc opens while playing.
 - **Controls**: what each Saturn button is on a keyboard and on a gamepad.

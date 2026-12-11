@@ -38,8 +38,8 @@ Saturn.
   [docs/SMOOTH_MOTION.md](docs/SMOOTH_MOTION.md).
 - **PlayStation movies**, for a player who has that disc too. They keep more of what moves fast:
   [docs/PSX_MOVIES.md](docs/PSX_MOVIES.md).
-- **Japanese voices** (an undub), for a player who has the Japanese PlayStation disc: the scenes'
-  spoken lines in Japanese, with the English text: [docs/JAPANESE_VOICES.md](docs/JAPANESE_VOICES.md).
+- **Japanese voices** (an undub), for a player who has a Japanese disc of the game (the Saturn's, or
+  the PlayStation's): the spoken lines in Japanese, with the English text: [docs/JAPANESE_VOICES.md](docs/JAPANESE_VOICES.md).
 - **What satrecomp gives every port:** a launcher, a menu in the game (Esc), keys and gamepads set
   up to your liking, run-ahead against input lag, save states, pause and speed
   ([satrecomp/docs/FEATURES.md](satrecomp/docs/FEATURES.md)).
