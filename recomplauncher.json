@@ -3,13 +3,15 @@
   "format": 1,
   "name": "Mega Man 8 Recomp",
   "repo": "desmou/MM8Recomp",
+  "system": {"windows": {"graphics": {"vulkan": "1.0"}}},
   "inputs": [
     {
       "id": "game",
       "role": "game",
       "label": "Your Mega Man 8 (USA) Sega Saturn disc, T-1216H: pick the .cue file, with its .bin tracks beside it, or an .iso",
       "formats": [{"type": "file", "extensions": ["cue", "iso"]}],
-      "check": {"iso9660": "BOSSTNG.PAC"}
+      "check": {"iso9660": "BOSSTNG.PAC"},
+      "dumps": [{"name": "USA", "size": 296361408, "crc32": "4eea7ae5"}]
     },
     {
       "id": "psx",
@@ -29,8 +31,8 @@
     "args": ["--prepare-content", "--game={input:game}"],
     "label": "Download build tools and build the game from your disc",
     "done": [
-      "{data}/Installations/6492b656dff3fe0e/T-1216H/ready",
-      "{data}/Installations/6492b656dff3fe0e/T-1216H/native/megaman8.exe"
+      "{data}/Installations/c7ff7ddb678b7943/T-1216H/ready",
+      "{data}/Installations/c7ff7ddb678b7943/T-1216H/native/megaman8.exe"
     ]
   },
   "saves": ["{data}/saves", "{data}/settings.ini"],
@@ -75,6 +77,30 @@
         {"label": "120 Hz", "args": ["--smooth-motion=120"]},
         {"label": "180 Hz", "args": ["--smooth-motion=180"]},
         {"label": "240 Hz", "args": ["--smooth-motion=240"]}
+      ]
+    },
+    {
+      "id": "scaling",
+      "label": "Scaling",
+      "group": "Display",
+      "help": "Sharp fills the screen. Whole pixels keeps every Saturn line the same height, with a thin border. Smooth softens the pixels.",
+      "in": "args",
+      "choices": [
+        {"label": "In-game setting", "args": ["--scaling=menu"]},
+        {"label": "Sharp", "args": ["--scaling=sharp"]},
+        {"label": "Whole pixels", "args": ["--scaling=whole"]},
+        {"label": "Smooth", "args": ["--scaling=smooth"]}
+      ]
+    },
+    {
+      "id": "vsync",
+      "label": "VSync",
+      "group": "Display",
+      "help": "On stops tearing: each picture waits for the screen's next refresh. The game's speed doesn't change either way.",
+      "in": "args",
+      "choices": [
+        {"label": "Off", "args": ["--vsync=off"]},
+        {"label": "On", "args": ["--vsync=on"]}
       ]
     }
   ],
