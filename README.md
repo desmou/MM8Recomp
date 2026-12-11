@@ -1,5 +1,8 @@
 # Mega Man 8 Recomp
 
+[![GitHub stars](https://img.shields.io/github/stars/desmou/MM8Recomp?style=flat)](https://github.com/desmou/MM8Recomp)
+[![Windows preview](https://img.shields.io/github/v/release/desmou/MM8Recomp?label=Windows%20preview&color=blue)](https://github.com/desmou/MM8Recomp/releases/latest)
+[![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 [![CI](https://github.com/desmou/MM8Recomp/actions/workflows/ci.yml/badge.svg)](https://github.com/desmou/MM8Recomp/actions/workflows/ci.yml)
 
 <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
