@@ -60,19 +60,38 @@ Not looked at yet: saves, the CD audio track, every stage after the first.
 
 ### Widescreen
 
-The first code here that is about the game itself (`games/megaman8/src/`). A stage is drawn on three
-of the VDP2's scroll screens; every frame the game draws the 22 columns of 16-dot tiles that a 4:3
-picture shows of each. With a wide picture this port draws the seven more columns that the sides
-show, the same way, and tells the toolkit the scene is wide. With a 4:3 picture none of it runs.
+The first code here that is about the game itself (`games/megaman8/src/`; `mm8.h` has what was found
+out about the game's routines). With a 4:3 picture none of it runs. With a wide one:
 
-Seen so far, in the opening stage only:
+- **The stage's layers.** A stage is drawn on three of the VDP2's scroll screens; every frame the
+  game draws the 22 columns of 16-dot tiles that a 4:3 picture shows of each. The seven more columns
+  that the sides show are drawn the same way.
+- **The ends of a stage.** The camera stops where the 4:3 picture reaches the end of the stage,
+  which would leave black beyond the end at one side. The camera is left as the game works it out,
+  because a stage's own code waits for it to be at exact places. It is the picture that is drawn
+  from somewhere else: a margin (54 dots at 16:9) inside the camera's limits, and never more than a
+  margin from the camera, so everything a 4:3 picture would show is in it. The two layers behind,
+  which follow more slowly, are held at their own ends. In a room the camera is locked in the
+  picture is where the 4:3 one is, and shows what is beside the room.
+- **The player.** The game keeps the player 16 dots inside the 4:3 picture and takes his life 8 dots
+  left of it. Both are counted from the edges of what the wide picture shows of the stage.
+- **Everything else in the stage.** The game draws a sprite up to 32 dots outside the 4:3 picture,
+  removes most objects 56 dots outside it, and brings enemies out 16 to 48 dots outside it: all
+  inside a wide picture. Those distances are counted from the wide picture's sides.
 
-- The tiles, the backgrounds and the sprites fill the picture. The title screen is wide too.
-- Movies and the weapon menu keep to 4:3, with black at the sides.
+So a wide picture changes the game a little: enemies are awake a margin earlier, and a shot flies a
+margin further before it is gone.
+
+Seen so far, in the opening stage only, and only in runs with no window:
+
+- The tiles, the backgrounds and the sprites fill the picture, to its edges and at the stage's left
+  end. The title screen is wide too. Movies and the weapon menu keep to 4:3, with black at the sides.
 - The life bar stays where it is in the 4:3 picture.
-- At the ends of a stage the side beyond it is black: the camera stops where a 4:3 picture needs it to.
-- Not looked at: where enemies appear and go (they may do so inside the wider picture), rooms the
-  camera is locked in, and every other stage.
+- An object that tests where it is by itself, not by the routines all share, still does so against
+  the 4:3 picture, and one that places itself by the camera is a little off while the picture is
+  not drawn from the camera (near the ends of a stage). None has been looked for.
+- Not seen: the right end of a stage, a room the camera is locked in, a stage whose camera moves by
+  itself, and every other stage.
 
 ## Building
 
