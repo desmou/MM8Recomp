@@ -12,7 +12,8 @@ project from 2026-12-10, all under the same license:
 - pictures in between the game's frames, for smooth motion on a 120 Hz screen (two commits, and a fix for
   building with GCC);
 - colour calculation between the VDP2's layers;
-- a VSync setting on the launcher.
+- a VSync setting on the launcher;
+- a filter on the data sectors the CD drive reads, for the Japanese voices.
 
 This repository's history shows the files each one changes: `git log -- satrecomp`.
 

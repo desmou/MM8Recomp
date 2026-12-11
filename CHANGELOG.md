@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3
+
+- Japanese voices (an undub): with the Japanese PlayStation disc (Rockman 8: Metal Heroes, SLPS-00630),
+  the scenes' spoken lines are its Japanese ones and the text stays English. Chosen on the launcher's
+  Options page (`--voice-disc=` for `--play`), on RecompLauncher's game page, or by `MM8_VOICE_DISC`;
+  "Japanese voices" in the game's Sound menu turns it off. docs/JAPANESE_VOICES.md.
+
 ## 0.1.2
 
 - The launcher can be installed for the Windows user (Install: a Start menu shortcut, the game and

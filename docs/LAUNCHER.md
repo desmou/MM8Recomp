@@ -67,8 +67,9 @@ then removes the older build.
 
 - **Home**: Choose disc…, Build game or Play, whichever is next, and how far a build is.
 - **Options**: widescreen (marked experimental: [WIDESCREEN.md](WIDESCREEN.md)), starting in full screen, smooth motion
-  ([SMOOTH_MOTION.md](SMOOTH_MOTION.md)), and PlayStation movies, from your PlayStation disc
-  ([PSX_MOVIES.md](PSX_MOVIES.md)). They are used the next time the game starts. The rest of the
+  ([SMOOTH_MOTION.md](SMOOTH_MOTION.md)), PlayStation movies, from your PlayStation disc
+  ([PSX_MOVIES.md](PSX_MOVIES.md)), and Japanese voices, from your Japanese PlayStation disc
+  ([JAPANESE_VOICES.md](JAPANESE_VOICES.md)). They are used the next time the game starts. The rest of the
   game's options are in its own menu, which Esc opens while playing.
 - **Controls**: what each Saturn button is on a keyboard and on a gamepad.
 - **Build**: Build again, Choose another disc…, the log, the Data folder, the Read me, and the
@@ -108,7 +109,7 @@ downloading it again.
 --prepare-content [--game=DISC] [--rebuild]
 --play [--game=DISC] [--fullscreen|--windowed] [--aspect=16:9|4:3]
        [--smooth-motion=menu|off|120|180|240] [--scaling=menu|sharp|whole|smooth]
-       [--vsync=off|on] [--psx-disc=DISC]
+       [--vsync=off|on] [--psx-disc=DISC] [--voice-disc=DISC]
 ```
 
 `--install` installs the program for this Windows user, with no window, and prints where.
@@ -120,7 +121,7 @@ takes the place of `Data`.
 
 [`recomplauncher.json`](../recomplauncher.json), at the top of this repository, tells
 [RecompLauncher](https://recomplauncher.com) all of this: what to ask the player for (the Saturn
-disc, and the PlayStation disc if they want its movies), the setup step, how to start the game,
+disc, the PlayStation disc if they want its movies, and the Japanese one if they want its voices), the setup step, how to start the game,
 where saves, settings and logs are, and the options it shows (window, aspect ratio, smooth motion,
 scaling, VSync). Its `dumps` entry is Redump's record of the disc's data track (Track 1 of
 T-1216H, the Anniversary Collector's Edition), for RecompLauncher's verified badge.
