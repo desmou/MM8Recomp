@@ -15,10 +15,11 @@
 // The game decodes each frame over the one before, so its next frame is decoded over the PlayStation's picture
 // left in the buffer; that is never seen, as every frame shown is replaced whole.
 //
-// The disc image is the player's own and is named by the environment variable MM8_PSX_DISC, or by the first
-// line of a file psx_disc.txt beside settings.ini or in the folder the game is started from: its .cue, the .bin
-// of its first track, or the folder they are in. Naming one is what turns this on ("PlayStation movies" in the
-// menu turns it off again); without one nothing here does anything.
+// Which disc: either PlayStation disc the player has (discs.cpp), the one whose file of the movie is the cut it is
+// being shown as. The English cut's opening is the American disc's alone, the Japanese cut's (movie_sound.cpp)
+// the Japanese disc's; the other four movies are the same on both. Having one is what turns this on ("PlayStation
+// movies" in the menu turns it off again), but for a movie whose sound is the Japanese PlayStation disc's: its
+// pictures are that disc's whatever the menu says.
 #include "game.h"
 #include "lift.h"
 #include "mm8.h"
@@ -29,8 +30,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <filesystem>
-#include <fstream>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -40,9 +39,6 @@ namespace mm8 {
 using satrecomp::Guest;
 
 namespace {
-
-    // 0, as every choice is at first: the PlayStation's pictures, if there is a disc; 1: the Saturn's own
-    constexpr char kFeature[] = "movie_pictures";
 
     // What the game's buffer holds: its movies' 320 by 224 dots, of 4 bytes
     constexpr size_t kBufferBytes = 320 * 224 * 4;
@@ -55,165 +51,110 @@ namespace {
         const char *saturn, *playStation;
         int first;
         uint32_t frames;
+        // The Japanese cut's (movie_sound.cpp), the Japanese Saturn disc's and the Japanese PlayStation disc's: the
+        // opening is its own; the others are the same pictures.
+        int japaneseFirst;
+        uint32_t japaneseFrames;
     };
     constexpr Movie kMovies[] = {
-        {"ROCK8_0.CPK", "MOVIE/ROCK8_0.STR", 0, 1343}, {"ROCK8_1.CPK", "MOVIE/ROCK8_1.STR", 1, 2469},
-        {"ROCK8_2.CPK", "MOVIE/ROCK8_2.STR", 1, 1961}, {"ROCK8_3.CPK", "MOVIE/ROCK8_3.STR", 1, 2958},
-        {"ROCK8_4.CPK", "MOVIE/ROCK8_4.STR", 1, 3690},
+        {"ROCK8_0.CPK", "MOVIE/ROCK8_0.STR", 0, 1343, 1, 1330}, {"ROCK8_1.CPK", "MOVIE/ROCK8_1.STR", 1, 2469, 1, 2469},
+        {"ROCK8_2.CPK", "MOVIE/ROCK8_2.STR", 1, 1961, 1, 1961}, {"ROCK8_3.CPK", "MOVIE/ROCK8_3.STR", 1, 2958, 1, 2958},
+        {"ROCK8_4.CPK", "MOVIE/ROCK8_4.STR", 1, 3690, 1, 3690},
     };
     enum : uint8_t { kNotLooked, kSame, kOther };
-    uint8_t g_cut[std::size(kMovies)] = {};
-
-    PsxDisc g_disc;
-    bool g_looked = false;
+    uint8_t g_cut[2][2][std::size(kMovies)] = {}; // by disc (the American, the Japanese) and cut (the English, the Japanese)
 
     // The frame decoded last (the game can ask for one again: a frame taken back and run again)
     const Movie *g_have = nullptr;
+    const PsxDisc *g_haveDisc = nullptr;
     uint32_t g_haveNumber = 0;
+    bool g_haveJapanese = false;
     int g_width = 0, g_height = 0;
     std::vector<uint32_t> g_pixels;
     std::vector<uint8_t> g_bytes;
 
-    std::string Trimmed(std::string text) {
-        const char *blank = " \t\r\n\"";
-        const size_t from = text.find_first_not_of(blank), to = text.find_last_not_of(blank);
-        return from == std::string::npos ? std::string() : text.substr(from, to - from + 1);
-    }
-
-    // A text file's first line that says something, as UTF-8. (Windows writes such a file as UTF-16, or as UTF-8
-    // after a mark, as often as plainly: PowerShell's > does the first.)
-    std::string FirstLine(const std::string &path) {
-        std::ifstream file(path, std::ios::binary);
-        std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-        const auto byte = [&](size_t at) { return static_cast<uint32_t>(static_cast<uint8_t>(text[at])); };
-        if (text.size() >= 2 && byte(0) == 0xFF && byte(1) == 0xFE) {
-            std::string plain;
-            for (size_t at = 2; at + 1 < text.size(); at += 2) {
-                uint32_t c = byte(at) | byte(at + 1) << 8;
-                if (c >= 0xD800 && c < 0xDC00 && at + 3 < text.size()) { // (the first of a pair)
-                    c = 0x10000 + ((c - 0xD800) << 10) + ((byte(at + 2) | byte(at + 3) << 8) & 0x3FF);
-                    at += 2;
-                }
-                if (c < 0x80) {
-                    plain += static_cast<char>(c);
-                } else {
-                    const int more = c < 0x800 ? 1 : c < 0x10000 ? 2 : 3;
-                    plain += static_cast<char>(((0xF0 << (3 - more)) & 0xFF) | c >> (6 * more));
-                    for (int i = more - 1; i >= 0; i--) {
-                        plain += static_cast<char>(0x80 | (c >> (6 * i) & 0x3F));
-                    }
-                }
-            }
-            text = plain;
-        } else if (text.size() >= 3 && byte(0) == 0xEF && byte(1) == 0xBB && byte(2) == 0xBF) {
-            text.erase(0, 3);
-        }
-        for (size_t at = 0; at < text.size();) {
-            const size_t end = std::min(text.find('\n', at), text.size());
-            const std::string line = Trimmed(text.substr(at, end - at));
-            if (!line.empty() && line[0] != '#' && line[0] != ';') {
-                return line;
-            }
-            at = end + 1;
-        }
-        return {};
-    }
-
-} // namespace
-
-std::filesystem::path NamedDisc(const char *variable, const char *list, std::string &named, std::string &from) {
-    std::filesystem::path path;
-    named.clear();
-    if (const char *value = getenv(variable); value && *Trimmed(value).c_str()) {
-        named = Trimmed(value);
-        from = variable;
-        path = named; // (as the system gives it)
-    }
-    const std::string beside = satrecomp::DataFilePath(list);
-    for (const std::string &file : {beside, std::string(list)}) {
-        if (named.empty() && !file.empty()) {
-            named = FirstLine(file);
-            from = file;
-            path = std::u8string(named.begin(), named.end());
-        }
-    }
-    return path;
-}
-
-namespace {
-
-    // The player's PlayStation disc, looked for once
-    PsxDisc *Disc() {
-        if (!g_looked) {
-            g_looked = true;
-            std::string named, from;
-            const std::filesystem::path path = NamedDisc("MM8_PSX_DISC", "psx_disc.txt", named, from);
-            if (!named.empty()) {
-                if (g_disc.Open(path)) {
-                    fprintf(stderr, "Movies: PlayStation movies from %s\n", g_disc.Path().c_str());
-                } else {
-                    fprintf(stderr, "Movies: '%s' (%s) is not a PlayStation disc image this can read; the Saturn's movies are shown\n",
-                            named.c_str(), from.c_str());
-                }
-            }
-        }
-        return g_disc.IsOpen() ? &g_disc : nullptr;
-    }
-
-    // Whether the disc's file of a movie is the cut the frames were matched on, looked at once
-    bool SameCut(PsxDisc &disc, const Movie &movie) {
-        uint8_t &cut = g_cut[&movie - kMovies];
+    // Whether the disc's file of a movie is the cut the frames were matched on (the English cut's, or the
+    // Japanese one's), looked at once
+    bool SameCut(PsxDisc &disc, const Movie &movie, bool japanese) {
+        const bool japaneseDisc = &disc == Disc(OtherDisc::JapanPlayStation);
+        uint8_t &cut = g_cut[japaneseDisc][japanese][&movie - kMovies];
+        const uint32_t expected = japanese ? movie.japaneseFrames : movie.frames;
         if (cut == kNotLooked) {
             const uint32_t frames = disc.Frames(movie.playStation);
-            cut = frames == movie.frames ? kSame : kOther;
+            cut = frames == expected ? kSame : kOther;
             if (cut == kOther) {
-                fprintf(stderr, "Movies: the PlayStation disc's %s has %u frames, not %u: not the movie this was matched to; the Saturn's is shown\n",
-                        movie.playStation, frames, movie.frames);
+                fprintf(stderr, "Movies: %s's %s has %u frames, not %u: not the %s cut\n", japaneseDisc ? "the Japanese PlayStation disc" :
+                        "the American PlayStation disc", movie.playStation, frames, expected, japanese ? "Japanese" : "English");
             }
         }
         return cut == kSame;
+    }
+
+    const Movie *Known(const std::string &name) {
+        for (const Movie &known : kMovies) {
+            if (name == known.saturn) {
+                return &known;
+            }
+        }
+        return nullptr;
     }
 
 } // namespace
 
 // ShowFrame, with a PlayStation disc: the PlayStation's picture of this frame goes into the buffer first
 bool ShowFrameFromPlayStation(Guest &guest) {
-    if (satrecomp::FeatureValue(kFeature) != 0) {
+    const std::string name = guest.String(guest.Read32(kOpenedName), 32);
+    const Movie *movie = Known(name);
+    if (!movie) {
         return false;
     }
-    PsxDisc *disc = Disc();
+    const ShownMovie shown = HowShown(name);
+    if (satrecomp::FeatureValue(kPlayStationMovies) != 0 && !shown.playStationSound) {
+        return false;
+    }
+    // The disc: of the cut shown, the one of its language first
+    const bool japanese = shown.japanese;
+    PsxDisc *disc = nullptr;
+    for (const OtherDisc which : {japanese ? OtherDisc::JapanPlayStation : OtherDisc::UsaPlayStation,
+                                  japanese ? OtherDisc::UsaPlayStation : OtherDisc::JapanPlayStation}) {
+        PsxDisc *candidate = Disc(which);
+        if (!disc && candidate && SameCut(*candidate, *movie, japanese) &&
+            (!shown.playStationSound || which == OtherDisc::JapanPlayStation)) {
+            disc = candidate;
+        }
+    }
     if (!disc) {
         return false;
     }
-    const std::string name = guest.String(guest.Read32(kOpenedName), 32);
-    const Movie *movie = nullptr;
-    for (const Movie &known : kMovies) {
-        if (name == known.saturn) {
-            movie = &known;
-        }
-    }
     const int width = guest.Read16(kMovieWidth), height = guest.Read16(kMovieHeight);
     const unsigned dotBytes = guest.Read8(kMovieDotBytes);
-    if (!movie || (dotBytes != 2 && dotBytes != 4) || width <= 0 || height <= 0 ||
-        static_cast<size_t>(width) * static_cast<size_t>(height) * dotBytes > kBufferBytes || !SameCut(*disc, *movie)) {
+    if ((dotBytes != 2 && dotBytes != 4) || width <= 0 || height <= 0 ||
+        static_cast<size_t>(width) * static_cast<size_t>(height) * dotBytes > kBufferBytes) {
         return false;
     }
+    // The file the game plays is the cut shown, but for the Japanese PlayStation disc's sound: the English file
+    // then, and its frames are the Japanese cut's from its first, up to the last of them (the opening's is shorter)
+    const uint32_t played = shown.japanese && shown.japaneseSaturnFile ? movie->japaneseFrames : movie->frames;
+    const uint32_t frames = japanese ? movie->japaneseFrames : movie->frames;
+    const int first = japanese ? movie->japaneseFirst : movie->first;
     // How many frames the player has decoded: the buffer holds the last of them
     const auto inRam = [](uint32_t address) { return address >= kHighRam && address < kHighRamEnd - 0x100; };
     const uint32_t player = guest.Read32(kMoviePlayer);
     const uint32_t work = inRam(player) ? guest.Read32(player) : 0;
     const uint32_t decoded = inRam(work) ? guest.Read32(work + kPlayerFrames) : 0;
-    if (decoded == 0 || decoded > movie->frames) {
+    if (decoded == 0 || decoded > played) {
         return false;
     }
-    const uint32_t number = static_cast<uint32_t>(std::max(1, static_cast<int>(decoded) - 1 + movie->first));
-    if (g_have != movie || g_haveNumber != number) {
+    const uint32_t number = static_cast<uint32_t>(std::clamp(static_cast<int>(decoded) - 1 + first, 1, static_cast<int>(frames)));
+    if (g_have != movie || g_haveNumber != number || g_haveJapanese != japanese || g_haveDisc != disc) {
         g_have = nullptr;
         if (!disc->Frame(movie->playStation, number, g_pixels, g_width, g_height)) {
             return false; // (a frame that does not decode: the game's own is shown)
         }
         g_have = movie;
         g_haveNumber = number;
+        g_haveJapanese = japanese;
+        g_haveDisc = disc;
     }
     // The Saturn's picture is the middle rows of the PlayStation's
     if (g_width != width || g_height < height) {
@@ -249,13 +190,19 @@ void RegisterMovies() {
     };
     RegisterLifts(lifts, std::size(lifts));
     TheGame().features.push_back(
-        {kFeature, "Display", "PlayStation movies",
+        {kPlayStationMovies, "Display", "PlayStation movies",
          "On: with a PlayStation disc of the game, its movies are shown in place of the Saturn disc's; they keep more of what "
-         "moves. Choose your own disc image on the Options page of the Windows launcher, or name it in the environment variable "
-         "MM8_PSX_DISC or in a file psx_disc.txt beside settings.ini (without one the Saturn's are shown). Off: the Saturn "
-         "disc's own. The picture comes from the PlayStation disc; the sound stays the Saturn's.",
+         "moves. Choose your discs on the Options page of the Windows launcher, or name them in the environment variable "
+         "MM8_DISCS or in a file discs.txt beside settings.ini (without one the Saturn's are shown). Off: the Saturn disc's "
+         "own, but where the movies' Japanese sound is the Japanese PlayStation disc's: their pictures are then always its own. "
+         "The sound stays the Saturn disc's, or the Japanese voices' (Sound page).",
          0,
          {"On", "Off"}});
+}
+
+bool PictureMatches(PsxDisc &disc, const std::string &file, bool japanese) {
+    const Movie *movie = Known(file);
+    return movie && SameCut(disc, *movie, japanese);
 }
 
 } // namespace mm8

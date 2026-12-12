@@ -484,6 +484,51 @@ uint32_t PsxDisc::Frames(const std::string &name) {
     return last;
 }
 
+bool PsxDisc::Sound(const std::string &name, uint32_t &next, int history[2][2], std::vector<int16_t> &left,
+                    std::vector<int16_t> &right) {
+    if (!IsOpen()) {
+        return false;
+    }
+    const File &file = Known(name);
+    uint8_t raw[kRawSector];
+    for (; next < file.sectors; next++) {
+        if (!Sector(file.sector + next, raw)) {
+            return false;
+        }
+        // The subheader: its file and channel, what the sector holds (4: sound) and how the sound is coded (bit
+        // 0: stereo, 2: half the rate, 4: 8 bits)
+        const uint8_t submode = raw[18], coding = raw[19];
+        if (!(submode & 0x04) || Le32(raw + kSectorData) == 0x80010160) {
+            continue;
+        }
+        if ((coding & 0x15) != 0x01) {
+            return false;
+        }
+        next++;
+        static const int kFilters[4][2] = {{0, 0}, {60, 0}, {115, -52}, {98, -55}};
+        for (int g = 0; g < 18; g++) {
+            const uint8_t *group = raw + kSectorData + 128 * g;
+            for (int unit = 0; unit < 8; unit++) {
+                const uint8_t parameters = group[4 + unit];
+                const int shift = (parameters & 15) > 12 ? 9 : parameters & 15, filter = (parameters >> 4) & 3;
+                int *h = history[unit & 1];
+                std::vector<int16_t> &out = (unit & 1) ? right : left;
+                for (int i = 0; i < 28; i++) {
+                    int nibble = (group[16 + 4 * i + unit / 2] >> ((unit & 1) * 4)) & 15;
+                    nibble = nibble > 7 ? nibble - 16 : nibble;
+                    int v = ((nibble * 4096) >> shift) + ((h[0] * kFilters[filter][0] + h[1] * kFilters[filter][1] + 32) >> 6);
+                    v = std::clamp(v, -32768, 32767);
+                    h[1] = h[0];
+                    h[0] = v;
+                    out.push_back(static_cast<int16_t>(v));
+                }
+            }
+        }
+        return true;
+    }
+    return false;
+}
+
 bool PsxDisc::Frame(const std::string &name, uint32_t number, std::vector<uint32_t> &pixels, int &width, int &height) {
     if (!IsOpen() || number == 0) {
         return false;

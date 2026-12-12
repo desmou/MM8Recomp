@@ -9,6 +9,8 @@
 // Japanese bank up to the music, the music staying the English disc's: that is all of the lines, those of the
 // shared bank (COMMON.PAC) too. The PlayStation's lines are fewer; they are found as follows.
 //
+// The movies' Japanese cuts come with the voices: movie_sound.cpp.
+//
 // The Saturn keeps a scene's music and its spoken lines together, as one bank of samples for the sound chip: the
 // second entry of a .PAC file of 0x28500 bytes or so (ST00A.PAC, BS01B.PAC, ...), loaded at the top of sound RAM.
 // The PlayStation does the same (SOUND/PBGMxx.PAC), and its English and Japanese discs differ in those banks in the
@@ -28,10 +30,8 @@
 // own file loading. A bank that is not the one the table was made from (another release of the game), or
 // a clip the Japanese disc does not have as the table says, is left English.
 //
-// The disc is named by the environment variable MM8_VOICE_DISC, or by the first line of a file voice_disc.txt
-// beside settings.ini or in the folder the game is started from: its .cue, the .bin of its first track, its .mds
-// or .mdf, an .iso, or the folder they are in. Naming one is what turns this on ("Japanese voices" in the menu turns it off again, from the
-// next scene).
+// The Japanese disc is one of the player's other discs (discs.cpp): the Saturn's if they named both. Naming one is
+// what turns this on ("Japanese voices" in the menu turns it off again, from the next scene).
 //
 // (A check for developers: MM8_VOICES_CHECK=1 rebuilds every bank at the drive's first read, and says how each went.)
 #include "game.h"
@@ -54,9 +54,6 @@ namespace mm8 {
 
 namespace {
 
-    // 0, as every choice is at first: the Japanese voices, if there is a disc; 1: the English ones
-    constexpr char kFeature[] = "japanese_voices";
-
     constexpr uint32_t kToneBank = 0x203;            // the Saturn PAC's entry with the samples (big-endian)
     constexpr uint32_t kSharedBank = 0x202;          // COMMON.PAC's, with the sounds of every stage (no music)
     constexpr uint32_t kVabHeader = 4, kVabBody = 0x201; // the PlayStation's (little-endian)
@@ -64,8 +61,7 @@ namespace {
     constexpr uint32_t kMusic = 0x26000;             // where a bank's music is
     constexpr uint32_t kAfterMusic = 64;             // what is kept clear after the music's last byte
 
-    PsxDisc g_disc;
-    bool g_looked = false;
+    bool g_said = false;
     bool g_saturn = false; // the Japanese disc is the Saturn's
 
     // Where the files with voices are on the Saturn disc, by frame address
@@ -117,38 +113,18 @@ namespace {
         return false;
     }
 
-    // The player's Japanese disc, looked for once
-    PsxDisc *Disc() {
-        if (!g_looked) {
-            g_looked = true;
-            std::string named, from;
-            const std::filesystem::path path = NamedDisc("MM8_VOICE_DISC", "voice_disc.txt", named, from);
-            if (!named.empty()) {
-                std::vector<uint8_t> system;
-                if (g_disc.Open(path, "SEGA SEGASATURN")) {
-                    // The Saturn's: its product number, in the header of its first sector
-                    g_saturn = true;
-                    if (!g_disc.ReadSector(0, system) || memcmp(&system[0x20], "T-1214G ", 8) != 0) {
-                        fprintf(stderr, "Voices: '%s' is not Rockman 8 for the Saturn (T-1214G); the English voices are heard\n",
-                                g_disc.Path().c_str());
-                        g_disc = PsxDisc();
-                    }
-                } else if (!g_disc.Open(path)) {
-                    fprintf(stderr, "Voices: '%s' (%s) is not a Saturn or PlayStation disc image this can read; the English voices are heard\n",
-                            named.c_str(), from.c_str());
-                } else if (!g_disc.ReadFile("SYSTEM.CNF", system) ||
-                           std::string(system.begin(), system.end()).find("SLPS_006.30") == std::string::npos) {
-                    fprintf(stderr, "Voices: '%s' is not Rockman 8: Metal Heroes for the PlayStation (SLPS-00630); the English voices are heard\n",
-                            g_disc.Path().c_str());
-                    g_disc = PsxDisc();
-                }
-                if (g_disc.IsOpen()) {
-                    fprintf(stderr, "Voices: Japanese voices from %s (the %s's)\n", g_disc.Path().c_str(),
-                            g_saturn ? "Saturn" : "PlayStation");
-                }
-            }
+    // The player's Japanese disc: the Saturn's, or else the PlayStation's
+    PsxDisc *JapaneseDisc() {
+        PsxDisc *disc = Disc(OtherDisc::JapanSaturn);
+        g_saturn = disc != nullptr;
+        if (!disc) {
+            disc = Disc(OtherDisc::JapanPlayStation);
         }
-        return g_disc.IsOpen() ? &g_disc : nullptr;
+        if (disc && !g_said) {
+            g_said = true;
+            fprintf(stderr, "Voices: Japanese voices from %s (the %s's)\n", disc->Path().c_str(), g_saturn ? "Saturn" : "PlayStation");
+        }
+        return disc;
     }
 
     // The files' places, from the disc's root directory (ISO 9660), read through the drive's own reader
@@ -171,6 +147,7 @@ namespace {
                 std::string name(reinterpret_cast<const char *>(sector + at + 33), length);
                 name = name.substr(0, name.find(';'));
                 const uint32_t first = kFirstFrame + Le32(sector + at + 2), size = Le32(sector + at + 10);
+                NoteMovieFile(name, first, size);
                 if (g_saturn) {
                     if (name.size() > 4 && name.compare(name.size() - 4, 4, ".PAC") == 0) {
                         g_places.push_back({first, size, name, nullptr});
@@ -535,12 +512,10 @@ namespace {
         return taken;
     }
 
-    // The CD drive reads a sector: one of a file with voices is given from the rebuilt file
+    // The CD drive reads a sector: one of a movie is the movies' (movie_sound.cpp), one of a file with voices is
+    // given from the rebuilt file
     void Filter(uint32_t frameAddress, uint8_t *data) {
-        if (satrecomp::FeatureValue(kFeature) != 0) {
-            return;
-        }
-        PsxDisc *disc = Disc();
+        PsxDisc *disc = JapaneseDisc();
         if (!disc) {
             return;
         }
@@ -557,7 +532,11 @@ namespace {
                     }
                 }
                 fprintf(stderr, "Voices: %zu files with Japanese voices, of %zu looked at\n", taken, g_places.size());
+                CheckMovies();
             }
+        }
+        if (FilterMovieSector(frameAddress, data) || satrecomp::FeatureValue(kJapaneseVoices) != 0) {
+            return;
         }
         for (size_t p = 0; p < g_places.size(); p++) {
             const Place &place = g_places[p];
@@ -586,13 +565,13 @@ namespace {
 void RegisterVoices() {
     satrecomp::SetDiscSectorFilter(Filter);
     satrecomp::TheGame().features.push_back(
-        {kFeature, "Sound", "Japanese voices",
-         "On: with a Japanese disc of the game, the spoken lines are its Japanese ones; the text stays English. The "
-         "Japanese Saturn disc (Rockman 8, T-1214G) gives all of them; the Japanese PlayStation disc (Rockman 8: Metal "
-         "Heroes, SLPS-00630) the scenes' lines. Choose your own disc image on the Options page of the Windows "
-         "launcher, or name it in the environment variable MM8_VOICE_DISC or in a file voice_disc.txt beside settings.ini "
-         "(without one the English voices are heard). Off: the English voices. A change is heard from the next scene. The "
-         "movies keep their English voices.",
+        {kJapaneseVoices, "Sound", "Japanese voices",
+         "On: with a Japanese disc of the game, the spoken lines are its Japanese ones, and the movies are its Japanese "
+         "cuts; the text stays English. The Japanese Saturn disc (Rockman 8, T-1214G) gives all of the lines; the Japanese "
+         "PlayStation disc (Rockman 8: Metal Heroes, SLPS-00630) the scenes' lines, and with it the movies' pictures are "
+         "always the PlayStation's. Choose your discs on the Options page of the Windows launcher, or name them in the "
+         "environment variable MM8_DISCS or in a file discs.txt beside settings.ini (without one the English voices are "
+         "heard). Off: the English voices. A change is heard from the next scene or movie.",
          0,
          {"On", "Off"}});
 }

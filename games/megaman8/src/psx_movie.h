@@ -7,6 +7,10 @@
 // value and run/level pairs in MPEG-1's variable-length code, quantised by one scale for the frame; every
 // picture stands alone. Written from the formats' public descriptions (the "PlayStation STR" and "MDEC"
 // documentation, and ISO 11172-2 for the code table); no code from an emulator or a decoder is used.
+//
+// Its sound is in sectors of their own among the pictures' (CD-ROM XA's ADPCM): each sector 18 groups of 128 bytes,
+// a group 8 units of 28 samples of 4 bits (the left side's and the right's in turn), each unit with its own shift
+// and one of four filters that predict a sample from the two before it.
 #pragma once
 
 #include <cstdint>
@@ -45,9 +49,25 @@ public:
     bool ReadSector(uint32_t sector, std::vector<uint8_t> &data) {
         return Data(sector, 2048, data);
     }
+    // Where a file starts (its first sector's number) and its size in bytes
+    bool Locate(const std::string &file, uint32_t &sector, uint32_t &size) {
+        File found;
+        if (!Find(file, found)) {
+            return false;
+        }
+        sector = found.sector;
+        size = found.size;
+        return true;
+    }
 
     // How many frames a movie has (the number of its last one); 0: no such file, or not a movie
     uint32_t Frames(const std::string &file);
+
+    // A movie's sound, a sector at a time. `next`: the file's sector to look from (0 at first), moved past the
+    // sector of sound found at or after it, whose samples (37800 a second, stereo) are added to `left` and
+    // `right`; `history`: the decoder's last two samples of each side (zeros at first). False: no more sound, or
+    // sound that is not of that rate, or not stereo, or not of 4 bits a sample.
+    bool Sound(const std::string &file, uint32_t &next, int history[2][2], std::vector<int16_t> &left, std::vector<int16_t> &right);
 
     // Decodes one picture's data (as its sectors hold it, put together). For Frame, and for checking the
     // decoder over a whole movie.

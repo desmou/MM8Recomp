@@ -2,19 +2,41 @@
 // The parts of the game's own sources: each registers the routines it replaces and what else it has.
 #pragma once
 
-#include <filesystem>
+#include <cstdint>
 #include <string>
 
 namespace mm8 {
+
+class PsxDisc;
 
 void RegisterWidescreen(); // widescreen.cpp
 void RegisterMovies();     // movies.cpp
 void RegisterMotion();     // motion.cpp
 void RegisterVoices();     // voices.cpp
 
-// A disc image of the player's that the environment variable `variable` names, or else the first line of the file
-// `list` beside settings.ini or in the folder the game is started from (movies.cpp). `named`: the name as given
-// (UTF-8; empty when none is), `from`: where it was found.
-std::filesystem::path NamedDisc(const char *variable, const char *list, std::string &named, std::string &from);
+// The player's other discs of the game, beside the Saturn disc it runs from (discs.cpp): each told by what it is,
+// not by where it was named
+enum class OtherDisc { UsaPlayStation, JapanPlayStation, JapanSaturn };
+// That disc, open; nullptr: the player named none
+PsxDisc *Disc(OtherDisc which);
+
+// The two choices (0 is On, as every choice is at first): the PlayStation's pictures of the movies, and the
+// Japanese voices
+constexpr char kPlayStationMovies[] = "movie_pictures";
+constexpr char kJapaneseVoices[] = "japanese_voices";
+
+// How a movie is being shown (movie_sound.cpp), settled as the game starts reading it: ROCK8_0.CPK, ...
+struct ShownMovie {
+    bool japanese = false;          // its Japanese cut: the Japanese voices, and the opening's own pictures
+    bool japaneseSaturnFile = false; // the file the game plays is the Japanese Saturn disc's (else its own)
+    bool playStationSound = false;  // its sound is the Japanese PlayStation disc's: so must its pictures be
+};
+ShownMovie HowShown(const std::string &file);
+// The CD drive reads a sector: the movies' (movie_sound.cpp; called by voices.cpp's filter, true: it was one)
+void NoteMovieFile(const std::string &name, uint32_t first, uint32_t size);
+bool FilterMovieSector(uint32_t frameAddress, uint8_t *data);
+void CheckMovies();
+// Whether a PlayStation disc's file of a movie is the cut it is to be shown as (movies.cpp)
+bool PictureMatches(PsxDisc &disc, const std::string &file, bool japanese);
 
 } // namespace mm8
