@@ -54,7 +54,7 @@ folder, named `Data` below for both:
 | `Data/Source/<16 digits>/` | The sources, unpacked from the program |
 | `Data/Tools/` | The build tools, if the PC had none to share |
 | `Data/Installations/<16 digits>/T-1216H/` | What is built from the disc: `native/megaman8.exe`, and `ready` once it has been built and started |
-| `Data/launcher.ini` | The disc chosen, and the Options page's choices |
+| `Data/launcher.ini` | The discs chosen, and the Options page's choices |
 | `Data/settings.ini`, `Data/saves/` | The game's own settings, and its saves |
 | `Data/logs/` | `setup.log` and `play.log` |
 | `Data/Updater/` | The updater (`WinSparkle.dll` and its license) and `updates.ini` |
@@ -67,10 +67,11 @@ then removes the older build.
 
 - **Home**: Choose disc…, Build game or Play, whichever is next, and how far a build is.
 - **Options**: widescreen (marked experimental: [WIDESCREEN.md](WIDESCREEN.md)), starting in full screen, smooth motion
-  ([SMOOTH_MOTION.md](SMOOTH_MOTION.md)), PlayStation movies, from your PlayStation disc
-  ([PSX_MOVIES.md](PSX_MOVIES.md)), and Japanese voices, from your Japanese Saturn or PlayStation disc
-  ([JAPANESE_VOICES.md](JAPANESE_VOICES.md)). They are used the next time the game starts. The rest of the
-  game's options are in its own menu, which Esc opens while playing.
+  ([SMOOTH_MOTION.md](SMOOTH_MOTION.md)), and your other discs of the game: **Add disc…** for each (it is
+  recognised, and shown on its line), and two questions, **High-quality movies** and **Japanese voices**
+  ([OTHER_DISCS.md](OTHER_DISCS.md)). A question the discs cannot answer yes to is greyed out, and the line
+  under them says what it needs or leaves out. They are used the next time the game starts. The rest of
+  the game's options are in its own menu, which Esc opens while playing.
 - **Controls**: what each Saturn button is on a keyboard and on a gamepad.
 - **Build**: Build again, Choose another disc…, the log, the Data folder, the Read me, and the
   launcher's updates: Check for updates, and Check for updates once a day (on at first).
@@ -109,21 +110,24 @@ downloading it again.
 --prepare-content [--game=DISC] [--rebuild]
 --play [--game=DISC] [--fullscreen|--windowed] [--aspect=16:9|4:3]
        [--smooth-motion=menu|off|120|180|240] [--scaling=menu|sharp|whole|smooth]
-       [--vsync=off|on] [--psx-disc=DISC] [--voice-disc=DISC]
+       [--vsync=off|on] [--other-disc=DISC]... [--movies=playstation|saturn]
+       [--voices=japanese|english]
 ```
 
 `--install` installs the program for this Windows user, with no window, and prints where.
 `--prepare-content` builds with no window and prints `progress <0..1> <text>` lines; a disc that is
 not the right one gets `wrong-input game <reason>` and exit code 2. `--play` starts the game and
 waits for it; `--scaling` and `--vsync` are for that start alone (the game's own settings are
-left as they are when they are not given). With `RECOMPLAUNCHER=1` or `RECOMPLAUNCHER_DATA` set, the folder RecompLauncher names
+left as they are when they are not given). Each `--other-disc` is recognised as the Options page's
+Add disc… does it (an empty one is left out); given at all, they are the discs for that start, in place
+of the Options page's, and `--psx-disc=` and `--voice-disc=` of earlier versions count as such too. With `RECOMPLAUNCHER=1` or `RECOMPLAUNCHER_DATA` set, the folder RecompLauncher names
 takes the place of `Data`.
 
 [`recomplauncher.json`](../recomplauncher.json), at the top of this repository, tells
 [RecompLauncher](https://recomplauncher.com) all of this: what to ask the player for (the Saturn
-disc, the PlayStation disc if they want its movies, and the Japanese one if they want its voices), the setup step, how to start the game,
-where saves, settings and logs are, and the options it shows (window, aspect ratio, smooth motion,
-scaling, VSync). Its `dumps` entry is Redump's record of the disc's data track (Track 1 of
+disc, and on three lines of their own the other discs, any on any line), the setup step, how to start the game,
+where saves, settings and logs are, and the options it shows (the two questions, window, aspect ratio,
+smooth motion, scaling, VSync). Its `dumps` entry is Redump's record of the disc's data track (Track 1 of
 T-1216H, the Anniversary Collector's Edition), for RecompLauncher's verified badge.
 It reaches players only in the release zip, so both the zip and the program go in every release.
 Its `prepare.done` names the folder a build is made in, which changes whenever what a build is made

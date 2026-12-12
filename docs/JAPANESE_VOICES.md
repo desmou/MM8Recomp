@@ -3,25 +3,19 @@
 Part of [Mega Man 8 Recomp](../README.md).
 
 If you also have a Japanese disc of the game, the port can give it its Japanese spoken lines in place
-of the English ones: an "undub". The text stays English. The movies keep their English voices: they
-have no subtitles to read. Either Japanese disc will do:
+of the English ones: an "undub". The text stays English. Either Japanese disc will do:
 
-- the Saturn's, *Rockman 8* (`T-1214G`): all of the lines, as the Japanese game has them;
+- the Saturn's, *Rockman 8* (`T-1214G`): all of the lines, as the Japanese game has them, and its
+  movies: the Japanese cuts, with the Japanese title in the opening and the Japanese voices;
 - the PlayStation's, *Rockman 8: Metal Heroes* (`SLPS-00630`): the lines of the scenes that could be
-  matched to it (fewer: see below).
+  matched to it (fewer: see below), and its movies in Japanese, their pictures and sound.
 
-Name your disc image, by its `.cue`, the `.bin` of its first track, its `.mds` or `.mdf`, an `.iso`,
-or the folder they are in, in any of:
+With both, the lines and the movies come from the Saturn disc. How to add your discs, and what each
+gives with the other question, high-quality movies: [OTHER_DISCS.md](OTHER_DISCS.md).
 
-- the Options page of the Windows launcher ([LAUNCHER.md](LAUNCHER.md)), or RecompLauncher's
-  game page;
-- the environment variable `MM8_VOICE_DISC`;
-- the first line of a file `voice_disc.txt`, in the folder the game is started from (git ignores
-  it) or beside `settings.ini`.
-
-Naming a disc is what turns it on. "Japanese voices" on the Sound page of the menu that Esc opens
-turns it back to the English (`--features japanese_voices=1` does the same), from the next scene; the
-sounds every stage shares (Saturn disc only) change from the next start of the game.
+Adding a Japanese disc is what turns this on. "Japanese voices" on the Sound page of the menu that Esc
+opens turns it back to the English (`--features japanese_voices=1` does the same), from the next scene
+or movie; the sounds every stage shares (Saturn disc only) change from the next start of the game.
 Nothing of either disc is in this repository: the Japanese lines are read from your disc as the game
 loads each scene.
 
@@ -39,6 +33,28 @@ differently (48 files: the scenes, the boss rooms, the stage clears, the title, 
 `games/megaman8/src/voices.cpp` gives it the file with the Japanese bank up to the music, and the
 English disc's music from there. Nothing is decoded or resampled. A bank that is not laid out the
 same stays English, and the game's log says so.
+
+**The movies, from the Japanese Saturn disc.** Its movies (`ROCK8_0.CPK` to `ROCK8_4.CPK`) are
+given in place of the English disc's when the drive reads them. The opening is its own cut: the
+title reads *Rockman 8: Metal Heroes*, and it is 13 frames shorter. The others are the same pictures
+with the Japanese voices. Each English file keeps its size: the rest is zeros where the Japanese one
+is shorter, and where it is longer (the third movie and the ending, by one black frame at the end)
+its last two frames are left out of its table. Which cut a movie is played as is settled when it
+starts. With PlayStation movies on as well ([PSX_MOVIES.md](PSX_MOVIES.md)), the movies other than
+the opening keep the PlayStation's picture; the opening has it when the Japanese PlayStation disc is
+there too, whose opening is the same cut, and otherwise shows the Japanese Saturn disc's.
+
+**The movies, from the Japanese PlayStation disc.** Without the Japanese Saturn disc, the game plays
+the English disc's movie files, and `games/megaman8/src/movie_sound.cpp` rewrites their sound as the
+drive reads them: each of the Saturn's samples (8 bits, stereo, 22,254 a second) becomes the Japanese
+PlayStation movie's at that moment (CD-ROM XA ADPCM, stereo, 37,800 a second, decoded in
+`psx_movie.cpp`), and the rest of each file is left as it is. On every movie the PlayStation's sound
+runs 4,464 of the Saturn's samples (0.2 seconds) ahead of the Saturn disc's, at the same loudness;
+that was found by comparing the two English discs' movies, and the Japanese sound is lined up the same
+way. (The Japanese Saturn disc lines its own up that way in the second movie, and 0.1 or 0.2 seconds
+later in the others.) The pictures are then the Japanese PlayStation disc's, whatever "PlayStation
+movies" says, as the opening's Japanese cut is not on the English Saturn disc; that cut is 13 frames
+shorter than the English file the game plays, so the opening ends on its last picture held, quiet.
 
 **From the Japanese PlayStation disc.** The PlayStation keeps its banks the same way
 (`SOUND/PBGMxx.PAC`), and its English and Japanese discs differ in those banks in the lines alone:
@@ -77,11 +93,24 @@ With the Japanese Saturn disc:
   and the music is the English run's, byte for byte.
 - The opening stage and its boss: the same as the English run's (their lines are the same on both
   discs, or not spoken in the run).
+- The opening: the Japanese cut is shown, with its sound. With the Japanese PlayStation disc for the
+  movies its picture is the PlayStation's, frame for frame as close as with the English cut; with the
+  USA one it is the Japanese Saturn disc's.
+- The third movie, shortened, played to its end in a test that put it in the second's place, and the
+  game went on to the stage after it. The third movie and the ending have not been reached in the
+  game itself.
 - The toolkit's checks of 9000 frames pass with it named.
 
 With the Japanese PlayStation disc:
 
-- Every one of the 44 banks rebuilds with all its lines (`MM8_VOICES_CHECK=1` says so for each).
+- Every one of the 44 banks rebuilds with all its lines (`MM8_VOICES_CHECK=1` says so for each), and
+  each movie's Japanese sound decodes and covers the movie (`MM8_VOICES_CHECK=1` again).
+- The opening, with that disc alone: its picture is the Japanese cut's, the same as with both
+  Japanese discs to the dot, with "PlayStation movies" on or off; the sound is the Japanese track
+  (0.91 alike with the Japanese Saturn disc's), 0.2 seconds earlier than that disc has it.
+- The second movie, from a new game: the picture is the same as with both Japanese discs, and the
+  sound the Japanese Saturn disc's to within a millisecond (0.99 alike, each side with its own). It
+  plays to its end, and the game goes on to the opening stage.
 - The opening stage, its boss, and the scene after the boss (whose dialogue was moved on by pressing a
   button): the sound is the same as the English run's to the sample except while a line is spoken,
   and the lines in sound memory are the Japanese clips (decoded separately and compared: 0.92 to 0.97

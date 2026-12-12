@@ -8,20 +8,21 @@ breaks what moves fast into blocks of 4 by 4 dots. The PlayStation disc has them
 at about the same rate and keeps much more of a moving picture; pictures that stand still are much
 the same on both.
 
-If you also have the PlayStation disc (the USA release, `SLUS-00453`), the port can show its movies
-in place of the Saturn disc's. The picture comes from the PlayStation disc; the sound stays the
-Saturn disc's. Name your disc image, by its `.cue`, the `.bin` of its first track or the folder they
-are in, in any of:
+If you also have a PlayStation disc, the port can show its movies in place of the Saturn disc's:
+the USA release (`SLUS-00453`) or the Japanese one (`SLPS-00630`). Their movies are the same pictures,
+but for the opening, which is the English cut on the one and the Japanese cut on the other: the
+game uses the disc whose cut it is showing (the Japanese one with Japanese voices,
+[JAPANESE_VOICES.md](JAPANESE_VOICES.md)), and shows the Saturn's opening when the disc with that
+cut is not there. How to add your discs, and what each gives: [OTHER_DISCS.md](OTHER_DISCS.md).
 
-- the Options page of the Windows launcher ([LAUNCHER.md](LAUNCHER.md));
-- the environment variable `MM8_PSX_DISC`;
-- the first line of a file `psx_disc.txt`, in the folder the game is started from (git ignores it)
-  or beside `settings.ini`.
+The picture comes from the PlayStation disc; the sound stays the Saturn disc's, but where the
+Japanese voices come from the Japanese PlayStation disc alone: then the movies are that disc's,
+pictures and sound, whatever this option says.
 
-Naming a disc is what turns it on. "PlayStation movies" on the Display page of the menu that Esc
-opens turns it back to the Saturn's (`--features movie_pictures=1` does the same). Nothing of
-either disc is in this repository, and nothing is copied from the PlayStation disc: its frames are
-read and decoded as the movie plays.
+Adding a PlayStation disc is what turns it on. "PlayStation movies" on the Display page of the menu
+that Esc opens turns it back to the Saturn's (`--features movie_pictures=1` does the same). Nothing of
+any disc is in this repository, and nothing is copied from the PlayStation disc: its frames are read
+and decoded as the movie plays.
 
 How: when the game is about to show a frame it has decoded (`ShowFrame` in
 `games/megaman8/src/mm8.h`), the same frame of the PlayStation's movie is decoded
@@ -42,6 +43,7 @@ Seen so far, only in runs with no window:
   been reached in the game.
 - The Capcom logo stays the Saturn's: the PlayStation's is cut a little differently.
 - The sound stays the Saturn's (8 bits, 22 kHz). The PlayStation's is better (37.8 kHz), but playing
-  it needs a way for a game's sources to play a sound stream of their own, which the toolkit does
-  not have.
+  it as it is needs a way for a game's sources to play a sound stream of their own, which the toolkit
+  does not have. (For the Japanese voices it is brought to the Saturn's rate and given in place of the
+  Saturn's: [JAPANESE_VOICES.md](JAPANESE_VOICES.md).)
 - The PlayStation's 16 rows above and below the Saturn's picture are not shown.

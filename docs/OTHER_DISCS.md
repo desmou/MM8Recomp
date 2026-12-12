@@ -1,0 +1,65 @@
+# Your other discs: high-quality movies and Japanese voices
+
+Part of [Mega Man 8 Recomp](../README.md).
+
+The game runs from your *Mega Man 8* (USA) Saturn disc. If you have other discs of it as well, add
+them, and answer two questions:
+
+- **High-quality movies?** The PlayStation's pictures of the five animated scenes, which keep much
+  more of what moves than the Saturn's ([PSX_MOVIES.md](PSX_MOVIES.md)).
+- **Japanese voices?** The Japanese spoken lines, and the movies in Japanese; the text stays English
+  ([JAPANESE_VOICES.md](JAPANESE_VOICES.md)).
+
+Each disc is recognised by what it is, so it does not matter where or in what order you add them.
+What each gives:
+
+| Disc | High-quality movies | Japanese voices |
+| --- | --- | --- |
+| *Mega Man 8* for the PlayStation (USA, `SLUS-00453`) | Yes, the English cuts | No |
+| *Rockman 8: Metal Heroes* for the PlayStation (Japan, `SLPS-00630`) | Yes, the Japanese cuts | The scenes' lines (107 of the 173 sounds in which the two Saturn discs differ), and the movies in Japanese, its own pictures and sound |
+| *Rockman 8* for the Saturn (Japan, `T-1214G`) | No: its movies are the Saturn's pictures | Every line, and the movies' Japanese cuts |
+
+So:
+
+| High-quality movies | Japanese voices | You need |
+| --- | --- | --- |
+| No | No | Nothing more |
+| Yes | No | The American PlayStation disc |
+| No | Yes | The Japanese Saturn disc |
+| Yes | Yes | The Japanese PlayStation disc; with the Japanese Saturn disc as well, every line |
+
+What the game does with the discs there are:
+
+- Japanese voices come from the Japanese Saturn disc if you added it, or else from the Japanese
+  PlayStation disc.
+- With the Japanese Saturn disc, the movies are its Japanese cuts, picture and sound. With
+  high-quality movies their pictures are the PlayStation's: the Japanese PlayStation disc's, or the
+  American one's for the four movies the two cuts share (the opening then keeps the Japanese Saturn
+  disc's picture: its Japanese cut is on the Japanese PlayStation disc alone).
+- With the Japanese PlayStation disc and not the Japanese Saturn disc, the movies' Japanese sound is
+  that PlayStation disc's, so their pictures are its own too, whatever the movies question says: the
+  opening's Japanese cut is not on the American Saturn disc.
+- With English voices and high-quality movies, the pictures are the American PlayStation disc's, or the
+  Japanese one's for the four shared movies (the opening then keeps the Saturn picture).
+
+A choice your discs cannot give is greyed out on the launcher's Options page, and a line under the
+two says what a choice needs or what it leaves out.
+
+## Where to add them
+
+- **The Windows launcher**: Options, **Add disc…** for each ([LAUNCHER.md](LAUNCHER.md)). Its
+  `--play` takes them as `--other-disc=DISC`, and the questions as `--movies=playstation|saturn` and
+  `--voices=japanese|english`.
+- **RecompLauncher**: the game's page has a line for each disc and the two questions under "Movies
+  and voices". Any disc may go on any of the three lines.
+- **Running the game yourself**: the environment variable `MM8_DISCS` (the paths, one to a line or
+  between `|` signs), or the lines of a file `discs.txt` beside `settings.ini` or in the folder the game
+  is started from (git ignores it). The questions are the menu's "PlayStation movies" (Display page)
+  and "Japanese voices" (Sound page), or `--features movie_pictures=1,japanese_voices=1` to turn both
+  off. The names of earlier versions (`MM8_PSX_DISC`, `psx_disc.txt`, `MM8_VOICE_DISC`,
+  `voice_disc.txt`) still work.
+
+A disc is named by its `.cue`, the `.bin` of its first track, its `.mds` or `.mdf`, an `.iso`, or the
+folder they are in. Nothing of any disc is in this repository: what is used is read from your discs as
+the game plays. (A PlayStation disc as an `.iso` gives no movies: they are in sectors an `.iso`
+does not keep whole.)

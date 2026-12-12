@@ -2,9 +2,21 @@
 
 ## 0.1.4
 
-- Japanese voices from the Japanese Saturn disc too (Rockman 8, T-1214G): all of the lines, the shared
-  sounds' and the boss rooms' scenes' included, taken from its sound banks as they are. The Japanese
-  disc may be named by its .mds or .mdf, or an .iso, as well.
+- Your other discs, and two questions. The launcher's Options page takes any of Mega Man 8 for the
+  PlayStation (USA), Rockman 8: Metal Heroes for the PlayStation (Japan) and Rockman 8 for the Saturn
+  (Japan) with Add disc…, each recognised by what it is, and asks High-quality movies? and Japanese
+  voices?, greying out what the discs added cannot give. RecompLauncher has a line for each disc and
+  the two questions. docs/OTHER_DISCS.md.
+- Japanese voices from the Japanese Saturn disc too (T-1214G): all of the lines, the shared sounds' and
+  the boss rooms' scenes' included, taken from its sound banks as they are; and its movies, the
+  Japanese cuts (the opening with its own title and cut).
+- With the Japanese PlayStation disc alone, the movies are Japanese too: its pictures, and its sound in
+  place of the Saturn's.
+- High-quality movies come from whichever PlayStation disc has the cut being shown, the American or the
+  Japanese.
+- A disc may be named by its .mds or .mdf, or an .iso, as well as a .cue or .bin.
+- For scripts: `--play` takes `--other-disc=`, `--movies=` and `--voices=`; the game reads `MM8_DISCS`
+  or `discs.txt`. The names of earlier versions still work.
 
 ## 0.1.3
 

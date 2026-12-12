@@ -36,10 +36,11 @@ Saturn.
 - **Smooth motion on a 120 Hz screen.** A picture in between each two of the game's 60 a second,
   made from what the port knows has moved and not guessed from the pictures:
   [docs/SMOOTH_MOTION.md](docs/SMOOTH_MOTION.md).
-- **PlayStation movies**, for a player who has that disc too. They keep more of what moves fast:
-  [docs/PSX_MOVIES.md](docs/PSX_MOVIES.md).
-- **Japanese voices** (an undub), for a player who has a Japanese disc of the game (the Saturn's, or
-  the PlayStation's): the spoken lines in Japanese, with the English text: [docs/JAPANESE_VOICES.md](docs/JAPANESE_VOICES.md).
+- **High-quality movies and Japanese voices**, for a player who has other discs of the game too: add
+  them, and say yes or no to each ([docs/OTHER_DISCS.md](docs/OTHER_DISCS.md)). A PlayStation disc's
+  movies keep more of what moves fast ([docs/PSX_MOVIES.md](docs/PSX_MOVIES.md)); a Japanese disc, the
+  Saturn's or the PlayStation's, gives the spoken lines and the movies in Japanese, with the English
+  text (an undub: [docs/JAPANESE_VOICES.md](docs/JAPANESE_VOICES.md)).
 - **What satrecomp gives every port:** a launcher, a menu in the game (Esc), keys and gamepads set
   up to your liking, run-ahead against input lag, save states, pause and speed
   ([satrecomp/docs/FEATURES.md](satrecomp/docs/FEATURES.md)).
@@ -151,7 +152,8 @@ is from runs with no window, driven by the input recordings in `games/megaman8/m
 | Translation | Every block those runs reach is translated; the toolkit's check finds the translated code and the interpreter the same for 9,000 frames, and two runs alike. |
 | Sound | Comes out through the movies, the title and the stage. Not checked against a console. |
 | Widescreen | **Experimental**, optional. The title and the stages fill a 16:9 picture. Played by hand in the first four robot masters' stages, with faults found there; four are open: [docs/WIDESCREEN.md](docs/WIDESCREEN.md#known-issues). |
-| PlayStation movies | Optional, for a player who also has the PlayStation disc: its movies are shown in place of the Saturn disc's, and keep more of what moves. Two of the five movies seen in the game: [docs/PSX_MOVIES.md](docs/PSX_MOVIES.md). |
+| PlayStation movies | Optional, for a player who also has a PlayStation disc: its movies are shown in place of the Saturn disc's, and keep more of what moves. Two of the five movies seen in the game: [docs/PSX_MOVIES.md](docs/PSX_MOVIES.md). |
+| Japanese voices | Optional, for a player who also has a Japanese disc: the spoken lines and the movies in Japanese. Seen in runs with no window in the opening, the opening stage's scenes and the second movie; not yet listened to by a person: [docs/JAPANESE_VOICES.md](docs/JAPANESE_VOICES.md). |
 | Smooth motion | Optional, for a 120 Hz screen: a picture in between each two of the game's 60 a second, with the backgrounds and the sprites part of the way, and what moves at a steady speed going the same distance in every picture. Measured in pictures written to files and in the timing of a real window. By eye, the first version was found better than without; the even steps and the shorter wait came after and have only been measured: [docs/SMOOTH_MOTION.md](docs/SMOOTH_MOTION.md). |
 
 Not played by hand yet: the second four robot masters' stages, the middle stage and the tower.
@@ -217,7 +219,7 @@ have not been offered.
 | --- | --- |
 | `games/megaman8/` | `game.cfg` (the disc this is made from), `movies/` (input recordings for the checks) and `src/` (what has been found out about the game's code, the widescreen, the PlayStation movies, and the sprites' names for smooth motion) |
 | `satrecomp/` | A copy of the toolkit, made by its `tools/sync-toolkit.sh`. Never changed here: changes go to a clone of the toolkit's repository and are copied in. `satrecomp/COMMIT` says which commit it is: at present satrecomp `0a17107` and four commits on top of it (vertical cell scroll, widescreen without a 3D floor, and two for smooth motion) that are not in satrecomp's repository yet. |
-| `docs/` | How widescreen, smooth motion and the PlayStation movies work, and what has been seen of each |
+| `docs/` | How widescreen, smooth motion, the PlayStation movies and the Japanese voices work, and what has been seen of each; what the player's other discs give |
 | `tools/dev.py` | The build steps for a system without make, `prepare` for a fresh tree, and `launcher` |
 | `scripts/` | A player's setup on Windows, with no window and no questions: `prepare_windows.cmd` finds or fetches the build tools and `build_windows.py` builds the game from a disc image |
 | `launcher/` | The Windows launcher, which carries the sources and runs that setup, and `package.py`, which builds it ([docs/LAUNCHER.md](docs/LAUNCHER.md)) |
