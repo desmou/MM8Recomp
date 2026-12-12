@@ -10,7 +10,7 @@
 //   Data/Tools/                      the build tools, if this PC had none to share
 //   Data/Installations/<16 digits>/  what is built from the disc (the digits: of what a build is made from),
 //                                    with T-1216H/native/megaman8.exe and T-1216H/ready in it
-//   Data/launcher.ini                the disc chosen and the options of the Options page
+//   Data/launcher.ini                the discs chosen and the options of the Options page
 //   Data/settings.ini, Data/saves/   the game's own settings and its saves
 //   Data/logs/                       setup.log and play.log
 //   Data/Updater/                    WinSparkle.dll, its license and updates.ini (WindowsUpdates.h)
@@ -21,7 +21,11 @@
 //   --play [--game=DISC] [--fullscreen|--windowed] [--aspect=16:9|4:3]
 //          [--smooth-motion=menu|off|120|180|240] [--vsync=off|on]
 //          [--scaling=menu|sharp|whole|smooth]
-//          [--psx-disc=DISC] [--voice-disc=DISC]  start the game and wait for it
+//          [--other-disc=DISC]... [--movies=playstation|saturn]
+//          [--voices=japanese|english]           start the game and wait for it. The other discs: any of those the
+//                                                 Options page takes, each told by what it is (--psx-disc= and
+//                                                 --voice-disc=, of earlier versions, too); given at all, they are
+//                                                 the discs, in place of the Options page's.
 //   --screenshot PREFIX [PERCENT] [building]      draw each page into PREFIX-<page>.png; no window is shown
 //   --selftest PREFIX DISC                        set the game up from DISC as a click on Choose disc does, with
 //                                                 no window shown, and draw PREFIX-building.png and PREFIX-done.png
@@ -37,10 +41,12 @@
 #include "WindowsInstall.h"
 #include "WindowsUpdates.h"
 #include "channel.h"
+#include "psx_movie.h"
 #include <algorithm>
 #include <commdlg.h>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -55,11 +61,18 @@ namespace view = launcher_view;
 using view::Page;
 namespace {
 constexpr int id_readme = 101, id_log = 102, id_rebuild = 107, id_folder = 108, id_smooth = 113, id_widescreen = 114,
-              id_fullscreen = 115, id_psx = 120, id_psx_clear = 121, id_other_disc = 151, id_update = 122, id_auto_update = 123,
-              id_voice = 124, id_voice_clear = 125;
+              id_fullscreen = 115, id_add_disc = 120, id_clear_discs = 121, id_other_disc = 151, id_update = 122,
+              id_auto_update = 123, id_movies = 124, id_japanese = 125;
+
+// The player's other discs of the game, by what each is (as the game tells them: games/megaman8/src/discs.cpp)
+enum Kind { usa_playstation, japan_playstation, japan_saturn, kinds };
+const char* const kind_keys[kinds] = {"usa_playstation", "japan_playstation", "japan_saturn"};
+const wchar_t* const kind_names[kinds] = {L"PlayStation, USA", L"PlayStation, Japan", L"Saturn, Japan"};
 
 struct Options {
-    fs::path disc, psx_disc, voice_disc;
+    fs::path disc, other[kinds];
+    // The two choices, as the player made them: what they come to depends on the discs there are (offered)
+    bool movies = true, japanese = true;
     bool widescreen = false, fullscreen = false;
     int smooth = -1; // smooth motion: -1 as the game's menu has it, 0 off, 1 to 3 pictures in between
     // (for --play alone, not kept; -1: as settings.ini has it) VSync: 0 off, 1 on. Scaling: 0 sharp, 1 whole pixels, 2 smooth
@@ -78,7 +91,7 @@ bool standard_mode, choosing, reserved;
 Options options;
 Tail latest;
 HWND main_window, status, play_button, choose_disc, build_button, cancel_button;
-HWND widescreen, fullscreen, smooth, psx_label, psx_choose, psx_clear, voice_label, voice_choose, voice_clear;
+HWND widescreen, fullscreen, smooth, other_labels[kinds], add_disc, clear_discs, movies_box, japanese_box, offer_note;
 HWND rebuild, other_disc, log_button, disc_label, data_label, update_button, auto_update, update_note, folder_button, readme_button;
 HANDLE child = nullptr, setup_job = nullptr;
 bool preparing = false;
@@ -184,6 +197,70 @@ void write_setting(const fs::path& path, const std::string& text) {
     throw std::system_error(failure, std::system_category(), "Windows could not save the setting to the Data folder");
 }
 
+// What a disc image is: one of the kinds; -1 none of them. `saturn_usa`: it is the Saturn disc the game runs from.
+int identify(const fs::path& image, bool* saturn_usa = nullptr) {
+    mm8::PsxDisc disc;
+    std::vector<uint8_t> data;
+    std::error_code ec;
+    if (saturn_usa) *saturn_usa = false;
+    if (image.empty() || !fs::exists(image, ec)) return -1;
+    if (disc.Open(image, "SEGA SEGASATURN")) {
+        if (!disc.ReadSector(0, data) || data.size() < 0x28) return -1;
+        if (saturn_usa) *saturn_usa = std::memcmp(&data[0x20], "T-1216H ", 8) == 0;
+        return std::memcmp(&data[0x20], "T-1214G ", 8) == 0 ? japan_saturn : -1;
+    }
+    if (!disc.Open(image) || !disc.ReadFile("SYSTEM.CNF", data)) return -1;
+    const std::string system(data.begin(), data.end());
+    return system.find("SLUS_004.53") != std::string::npos   ? usa_playstation
+           : system.find("SLPS_006.30") != std::string::npos ? japan_playstation
+                                                             : -1;
+}
+// A disc put in its place by what it is (`japanese`: one named for the Japanese voices, which turns them on)
+int place(Options& o, const fs::path& image, bool japanese = false) {
+    const int kind = identify(image);
+    if (kind < 0) return kind;
+    o.other[kind] = fs::absolute(image).make_preferred();
+    if (japanese) o.japanese = true;
+    return kind;
+}
+bool have(const Options& o, int kind) {
+    std::error_code ec;
+    return !o.other[kind].empty() && fs::exists(o.other[kind], ec);
+}
+
+// What the two choices come to with the discs there are, and a word on what they need or leave out
+struct Offer {
+    bool can_movies = false, can_japanese = false, movies = false, japanese = false, movies_fixed = false;
+    std::wstring note;
+};
+Offer offered(const Options& o) {
+    Offer f;
+    const bool usa = have(o, usa_playstation), japan = have(o, japan_playstation), saturn = have(o, japan_saturn);
+    f.can_movies = usa || japan;
+    f.can_japanese = japan || saturn;
+    f.japanese = o.japanese && f.can_japanese;
+    // (the Japanese PlayStation disc's movie sound comes with its pictures)
+    f.movies_fixed = f.japanese && !saturn;
+    f.movies = f.movies_fixed || (o.movies && f.can_movies);
+    std::wstring movies, voices;
+    if (!f.can_movies)
+        movies = L"High-quality movies need a PlayStation disc.";
+    else if (f.movies_fixed)
+        movies = L"The Japanese movies come from your Japanese PlayStation disc, so they are always its own.";
+    else if (f.movies && f.japanese && !japan)
+        movies = L"The opening keeps the Saturn picture: its Japanese cut is on the Japanese PlayStation disc alone.";
+    else if (f.movies && !f.japanese && !usa)
+        movies = L"The opening keeps the Saturn picture: its English cut is on the American PlayStation disc alone.";
+    if (!f.can_japanese)
+        voices = L"Japanese voices need a Japanese disc, the Saturn's or the PlayStation's.";
+    else if (f.japanese && !saturn)
+        voices = L"That disc has the scenes' lines; the Japanese Saturn disc has every line.";
+    f.note = movies + (movies.empty() || voices.empty() ? L"" : L" ") + voices;
+    if (f.note.empty())
+        f.note = f.japanese ? L"Every line and movie is Japanese." : L"The voices and movies are English.";
+    return f;
+}
+
 Options read_options() {
     Options o;
     std::ifstream file(data / L"launcher.ini", std::ios::binary);
@@ -194,19 +271,25 @@ Options read_options() {
         if (equals == std::string::npos) continue;
         const std::string key = line.substr(0, equals), value = line.substr(equals + 1);
         if (key == "disc") o.disc = wide(value);
-        else if (key == "psx_disc") o.psx_disc = wide(value);
-        else if (key == "voice_disc") o.voice_disc = wide(value);
+        else if (key == "psx_disc" || key == "voice_disc") place(o, wide(value), key == "voice_disc"); // (earlier versions')
+        else if (key == "playstation_movies") o.movies = value == "1";
+        else if (key == "japanese_voices") o.japanese = value == "1";
         else if (key == "widescreen") o.widescreen = value == "1";
+        else
+            for (int k = 0; k < kinds; ++k)
+                if (key == kind_keys[k]) o.other[k] = wide(value);
         else if (key == "fullscreen") o.fullscreen = value == "1";
         else if (key == "smooth_motion") o.smooth = std::clamp(std::atoi(value.c_str()), -1, 3);
     }
     return o;
 }
 void save_options() {
+    std::string others;
+    for (int k = 0; k < kinds; ++k) others += std::string("\n") + kind_keys[k] + "=" + utf8(options.other[k].wstring());
     write_setting(data / L"launcher.ini",
-                  "disc=" + utf8(options.disc.wstring()) + "\npsx_disc=" + utf8(options.psx_disc.wstring()) +
-                      "\nvoice_disc=" + utf8(options.voice_disc.wstring()) +
-                      "\nwidescreen=" + (options.widescreen ? "1" : "0") + "\nfullscreen=" + (options.fullscreen ? "1" : "0") +
+                  "disc=" + utf8(options.disc.wstring()) + others + "\nplaystation_movies=" + (options.movies ? "1" : "0") +
+                      "\njapanese_voices=" + (options.japanese ? "1" : "0") + "\nwidescreen=" + (options.widescreen ? "1" : "0") +
+                      "\nfullscreen=" + (options.fullscreen ? "1" : "0") +
                       "\nsmooth_motion=" + std::to_string(options.smooth) + "\n");
 }
 bool have_disc(const Options& o) {
@@ -318,17 +401,20 @@ std::vector<std::wstring> game(const Options& o) {
     if (o.widescreen) args.emplace_back(L"--widescreen");
     if (o.fullscreen) args.emplace_back(L"--fullscreen");
     std::wstring features;
+    const Offer offer = offered(o);
+    features += std::wstring(L",movie_pictures=") + (offer.movies ? L"0" : L"1");
+    features += std::wstring(L",japanese_voices=") + (offer.japanese ? L"0" : L"1");
     if (o.smooth >= 0) features += L",smooth_motion=" + std::to_wstring(o.smooth);
     if (o.vsync >= 0) features += L",display_vsync=" + std::to_wstring(o.vsync);
     if (o.scaling >= 0) features += L",display_scaling=" + std::to_wstring(o.scaling);
     if (!features.empty()) args.insert(args.end(), {L"--features", features.substr(1)});
-    // (the game shows the PlayStation disc's movies when this names one: games/megaman8/src/movies.cpp)
-    std::error_code ec;
-    const bool psx = !o.psx_disc.empty() && fs::exists(o.psx_disc, ec);
-    SetEnvironmentVariableW(L"MM8_PSX_DISC", psx ? for_game(o.psx_disc).c_str() : nullptr);
-    // (and the Japanese disc's voices: games/megaman8/src/voices.cpp)
-    const bool voices = !o.voice_disc.empty() && fs::exists(o.voice_disc, ec);
-    SetEnvironmentVariableW(L"MM8_VOICE_DISC", voices ? for_game(o.voice_disc).c_str() : nullptr);
+    // (the other discs: games/megaman8/src/discs.cpp)
+    std::wstring discs;
+    for (int k = 0; k < kinds; ++k)
+        if (have(o, k)) discs += (discs.empty() ? L"" : L"|") + for_game(o.other[k]);
+    SetEnvironmentVariableW(L"MM8_DISCS", discs.empty() ? nullptr : discs.c_str());
+    SetEnvironmentVariableW(L"MM8_PSX_DISC", nullptr);
+    SetEnvironmentVariableW(L"MM8_VOICE_DISC", nullptr);
     return args;
 }
 
@@ -432,11 +518,22 @@ int prepare_content(const std::vector<std::wstring>& args) {
 int play(const std::vector<std::wstring>& args) {
     Options o = options;
     if (env(L"RECOMPLAUNCHER_MODE") == L"bigpicture") o.fullscreen = true;
+    bool discs_given = false;
+    const auto other = [&](const std::wstring& image, bool japanese) {
+        if (!discs_given)
+            for (auto& path : o.other) path.clear();
+        discs_given = true;
+        if (!image.empty() && place(o, image, japanese) < 0)
+            std::fprintf(stdout, "Not a disc the game takes, so it is left out: %s\n", utf8(image).c_str());
+    };
     for (size_t i = 1; i < args.size(); ++i) {
         const auto& arg = args[i];
         if (arg.starts_with(L"--game=")) o.disc = arg.substr(7);
-        else if (arg.starts_with(L"--psx-disc=")) o.psx_disc = arg.substr(11);
-        else if (arg.starts_with(L"--voice-disc=")) o.voice_disc = arg.substr(13);
+        else if (arg.starts_with(L"--other-disc=")) other(arg.substr(13), false);
+        else if (arg.starts_with(L"--psx-disc=")) other(arg.substr(11), false);
+        else if (arg.starts_with(L"--voice-disc=")) other(arg.substr(13), true);
+        else if (arg == L"--movies=playstation" || arg == L"--movies=saturn") o.movies = arg == L"--movies=playstation";
+        else if (arg == L"--voices=japanese" || arg == L"--voices=english") o.japanese = arg == L"--voices=japanese";
         else if (arg == L"--fullscreen") o.fullscreen = true;
         else if (arg == L"--windowed") o.fullscreen = false;
         else if (arg == L"--aspect=16:9" || arg == L"--aspect=4:3") o.widescreen = arg == L"--aspect=16:9";
@@ -534,18 +631,28 @@ void refresh(const wchar_t* message = nullptr) {
     EnableWindow(choose_disc, idle);
     EnableWindow(build_button, disc && idle);
     EnableWindow(cancel_button, running && preparing);
-    for (auto control : {widescreen, fullscreen, smooth, psx_choose, voice_choose}) EnableWindow(control, idle);
-    EnableWindow(psx_clear, idle && !options.psx_disc.empty());
-    EnableWindow(voice_clear, idle && !options.voice_disc.empty());
+    for (auto control : {widescreen, fullscreen, smooth, add_disc}) EnableWindow(control, idle);
+    bool any = false;
+    for (int k = 0; k < kinds; ++k) {
+        any = any || !options.other[k].empty();
+        set_text(other_labels[k], std::wstring(kind_names[k]) + L":  " +
+                                      (options.other[k].empty() ? std::wstring(L"not added")
+                                       : have(options, k)       ? options.other[k].wstring()
+                                                                : options.other[k].wstring() + L" (missing)"));
+    }
+    EnableWindow(clear_discs, idle && any);
+    const Offer offer = offered(options);
+    SendMessageW(movies_box, BM_SETCHECK, offer.movies ? BST_CHECKED : BST_UNCHECKED, 0);
+    SendMessageW(japanese_box, BM_SETCHECK, offer.japanese ? BST_CHECKED : BST_UNCHECKED, 0);
+    // (always on with the Japanese PlayStation disc's movie sound: left as it is, the note says why)
+    EnableWindow(movies_box, idle && offer.can_movies);
+    EnableWindow(japanese_box, idle && offer.can_japanese);
+    set_text(offer_note, offer.note);
     EnableWindow(rebuild, idle && disc);
     EnableWindow(other_disc, idle);
     EnableWindow(folder_button, !choosing);
     EnableWindow(readme_button, !choosing);
     EnableWindow(log_button, !log_path.empty());
-    set_text(psx_label, options.psx_disc.empty() ? L"None chosen: the Saturn disc's movies are shown."
-                                                 : options.psx_disc.wstring());
-    set_text(voice_label, options.voice_disc.empty() ? L"None chosen: the English voices are heard."
-                                                     : options.voice_disc.wstring());
     set_text(disc_label, L"Disc:  " + (options.disc.empty() ? std::wstring(L"none chosen") : disc_text));
     set_text(data_label, L"Data:  " + data.wstring());
     EnableWindow(update_button, idle && updates::configured());
@@ -644,20 +751,18 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             item(smooth, 1, L"On, for a 120 Hz screen");
             item(smooth, 2, L"On, for a 180 Hz screen");
             item(smooth, 3, L"On, for a 240 Hz screen");
-            view::label(Page::Options, L"PlayStation movies: the picture from your PlayStation disc (SLUS-00453)", 376, 226,
-                        560, 22);
-            psx_label = view::label(Page::Options, L"", 376, 250, 560, 22, true);
-            psx_choose = view::button(Page::Options, L"Choose PlayStation disc…", id_psx, 375, 276, 270, 34);
-            psx_clear = view::button(Page::Options, L"Use the Saturn movies", id_psx_clear, 653, 276, 285, 34);
-            view::label(Page::Options, L"Japanese voices: from your Rockman 8 disc (Japan; Saturn, or PlayStation)", 376,
-                        324, 560, 22);
-            voice_label = view::label(Page::Options, L"", 376, 348, 560, 22, true);
-            voice_choose = view::button(Page::Options, L"Choose Japanese disc…", id_voice, 375, 374, 270, 34);
-            voice_clear = view::button(Page::Options, L"Use the English voices", id_voice_clear, 653, 374, 285, 34);
+            view::label(Page::Options, L"Your other discs of the game, if you have them: add each, and it is recognised", 376,
+                        222, 560, 22);
+            for (int k = 0; k < kinds; ++k) other_labels[k] = view::label(Page::Options, L"", 376, 246 + 22 * k, 560, 22, true);
+            add_disc = view::button(Page::Options, L"Add disc…", id_add_disc, 375, 316, 270, 34);
+            clear_discs = view::button(Page::Options, L"Remove the discs", id_clear_discs, 653, 316, 285, 34);
+            movies_box = view::checkbox(Page::Options, L"High-quality movies", id_movies, 376, 360, 245);
+            japanese_box = view::checkbox(Page::Options, L"Japanese voices", id_japanese, 657, 360, 260);
+            offer_note = view::label(Page::Options, L"", 376, 390, 560, 44);
             view::label(Page::Options,
                         L"These are used the next time the game starts. The rest of its options are in the game's own menu: "
                         L"press Esc while playing.",
-                        376, 422, 560, 44);
+                        376, 438, 560, 44);
 
             view::label(Page::Controls,
                         L"While playing: Esc opens the menu, F11 switches full screen, F12 saves a picture, F5 and F9 save "
@@ -774,32 +879,41 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 fs::create_directories(data);
                 ShellExecuteW(h, L"open", data.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
             }
-            if (id == id_psx && !child) {
-                const fs::path chosen = choose(h, L"Choose your PlayStation disc image of the game",
-                                               L"PlayStation disc images (*.cue; *.bin)\0*.cue;*.bin\0All files\0*.*\0");
-                if (!chosen.empty()) {
-                    options.psx_disc = fs::absolute(chosen).make_preferred();
-                    save_options();
-                    refresh();
-                }
-            }
-            if (id == id_psx_clear && !child) {
-                options.psx_disc.clear();
-                save_options();
-                refresh();
-            }
-            if (id == id_voice && !child) {
-                const fs::path chosen = choose(h, L"Choose your Japanese disc image of Rockman 8 (Saturn or PlayStation)",
+            if (id == id_add_disc && !child) {
+                const fs::path chosen = choose(h, L"Add a disc image: Mega Man 8 for the PlayStation, or Rockman 8 (Japan; PlayStation or Saturn)",
                                                L"Disc images (*.cue; *.bin; *.mds; *.mdf; *.iso)\0*.cue;*.bin;*.mds;*.mdf;*.iso\0"
                                                L"All files\0*.*\0");
                 if (!chosen.empty()) {
-                    options.voice_disc = fs::absolute(chosen).make_preferred();
-                    save_options();
-                    refresh();
+                    bool saturn_usa = false;
+                    const int kind = identify(chosen, &saturn_usa);
+                    if (kind < 0) {
+                        MessageBoxW(h,
+                                    saturn_usa ? L"That is the Saturn disc the game runs from: choose it with Choose disc… instead."
+                                               : L"That disc image is not one the game takes. It takes Mega Man 8 for the PlayStation "
+                                                 L"(USA, SLUS-00453), Rockman 8: Metal Heroes for the PlayStation (Japan, SLPS-00630) "
+                                                 L"and Rockman 8 for the Saturn (Japan, T-1214G): a .cue, the .bin of the first track, "
+                                                 L"an .mds or .mdf, or an .iso.",
+                                    L"Mega Man 8 Recomp", MB_ICONINFORMATION);
+                    } else {
+                        // (a disc added for what it gives turns that on)
+                        const bool had_movies = have(options, usa_playstation) || have(options, japan_playstation);
+                        const bool had_japanese = have(options, japan_playstation) || have(options, japan_saturn);
+                        options.other[kind] = fs::absolute(chosen).make_preferred();
+                        if (kind != japan_saturn && !had_movies) options.movies = true;
+                        if (kind != usa_playstation && !had_japanese) options.japanese = true;
+                        save_options();
+                        refresh();
+                    }
                 }
             }
-            if (id == id_voice_clear && !child) {
-                options.voice_disc.clear();
+            if (id == id_clear_discs && !child) {
+                for (auto& path : options.other) path.clear();
+                save_options();
+                refresh();
+            }
+            if (!child && HIWORD(wp) == BN_CLICKED && (id == id_movies || id == id_japanese)) {
+                (id == id_movies ? options.movies : options.japanese) =
+                    SendMessageW(id == id_movies ? movies_box : japanese_box, BM_GETCHECK, 0, 0) == BST_CHECKED;
                 save_options();
                 refresh();
             }

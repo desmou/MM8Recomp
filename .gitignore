@@ -20,9 +20,10 @@ __pycache__/
 # the reference emulator the toolkit's make setup fetches
 satrecomp/third_party/
 
-# where the player's own PlayStation disc image is (games/megaman8/src/movies.cpp)
+# where the player's other discs of the game are (games/megaman8/src/discs.cpp)
 psx_disc.txt
 voice_disc.txt
+discs.txt
 
 # the Windows launcher, as launcher/package.py builds it
 dist/

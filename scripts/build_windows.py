@@ -232,7 +232,8 @@ def main():
         os.environ["PYTHONUTF8"] = "1"
         os.environ.setdefault("CMAKE_BUILD_PARALLEL_LEVEL", str(args.jobs))
         # (the recordings are played as the Saturn disc alone has them, whatever the player has set up for playing)
-        os.environ.pop("MM8_PSX_DISC", None)
+        for name in ("MM8_DISCS", "MM8_PSX_DISC", "MM8_VOICE_DISC"):
+            os.environ.pop(name, None)
 
         cfg = game_cfg()
         progress(0.01, "Checking your disc")

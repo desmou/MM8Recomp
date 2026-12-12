@@ -47,6 +47,8 @@ REFUSED = {".cue", ".bin", ".iso", ".chd", ".img", ".ccd", ".mds", ".mdf", ".sav
            ".rar", ".exe", ".dll", ".o", ".obj", ".a"}
 LAUNCHER_SOURCES = ("LauncherWin.cpp", "LauncherView.cpp", "LauncherView.h", "WindowsBundle.cpp", "WindowsBundle.h",
                     "WindowsInstall.cpp", "WindowsInstall.h", "WindowsUpdates.cpp", "WindowsUpdates.h")
+# The game's disc reader, which the launcher tells the player's other discs apart with (LauncherWin.cpp: identify)
+SHARED_SOURCES = ("games/megaman8/src/psx_movie.cpp", "games/megaman8/src/psx_movie.h")
 # The launcher's own updates (launcher/WindowsUpdates.cpp): WinSparkle, pinned as Command Mission Recomp pins it, and
 # the feed each release carries (launcher/appcast.py), checked with the public key in launcher/update-key.pub. Without
 # that file the launcher is built without updates.
@@ -87,7 +89,7 @@ def sources(root):
         found[name] = data
     for needed in ("scripts/build_windows.py", "scripts/prepare_windows.ps1", "tools/dev.py", "satrecomp/COMMIT",
                    f"games/{build_windows.GAME}/game.cfg", "README.md", "LICENSE", "VERSION",
-                   *("launcher/" + name for name in LAUNCHER_SOURCES)):
+                   *("launcher/" + name for name in LAUNCHER_SOURCES), *SHARED_SOURCES):
         if needed not in found:
             raise ValueError(f"Missing from the sources (is it tracked by git?): {needed}")
     return found
@@ -262,6 +264,8 @@ def windows_launcher(source, work, cxx, key, feed):
     cfg = game_cfg(source)
     for name in LAUNCHER_SOURCES:
         (work / name).write_bytes(source["launcher/" + name])
+    for name in SHARED_SOURCES:
+        (work / Path(name).name).write_bytes(source[name])
     support = work / "support.zip"
     write_archive(support, source)
     support_hash = sha(support.read_bytes())
@@ -301,7 +305,7 @@ def windows_launcher(source, work, cxx, key, feed):
                     "-Wno-missing-field-initializers",
                     "-finput-charset=UTF-8", "-Wl,--no-insert-timestamp", "-Wl,--build-id=none", "-I.", *zlib_include,
                     "LauncherWin.cpp", "LauncherView.cpp", "WindowsBundle.cpp", "WindowsInstall.cpp", "WindowsUpdates.cpp",
-                    "bundle.o", "-o", filename, *zlib_library, "-Wl,--delayload=WinSparkle.dll", "WinSparkle.lib", "-ldelayimp",
+                    "psx_movie.cpp", "bundle.o", "-o", filename, *zlib_library, "-Wl,--delayload=WinSparkle.dll", "WinSparkle.lib", "-ldelayimp",
                     "-lcomdlg32", "-lshell32", "-lgdi32", "-lgdiplus", "-lcomctl32", "-ldwmapi", "-luxtheme", "-luser32",
                     "-ladvapi32", "-lole32", "-luuid", "-lshlwapi"], cwd=work, check=True)
     binary = (work / filename).read_bytes()

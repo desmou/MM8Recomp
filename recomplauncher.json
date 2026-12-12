@@ -17,30 +17,39 @@
       "id": "psx",
       "role": "other",
       "optional": true,
-      "label": "Your Mega Man 8 (USA) PlayStation disc: its .cue file, or the .bin of its first track",
-      "help": "Only for the PlayStation movies: the game then shows that disc's sharper animated scenes in place of the Saturn disc's.",
-      "formats": [{"type": "file", "extensions": ["cue", "bin"]}]
+      "label": "Optional: Mega Man 8 for the PlayStation (USA, SLUS-00453)",
+      "help": "For high-quality movies: the PlayStation's sharper pictures of the animated scenes. Any of your other discs can go on any of these three lines: the game tells them apart. A .cue, the .bin of the first track, an .mds or .mdf, or an .iso.",
+      "formats": [{"type": "file", "extensions": ["cue", "bin", "mds", "mdf", "iso"]}]
+    },
+    {
+      "id": "psx_japan",
+      "role": "other",
+      "optional": true,
+      "label": "Optional: Rockman 8: Metal Heroes for the PlayStation (Japan, SLPS-00630)",
+      "help": "For high-quality movies, and for Japanese voices: the scenes' spoken lines, and the movies in Japanese, pictures and sound. Any of your other discs can go on any of these three lines: the game tells them apart. A .cue, the .bin of the first track, an .mds or .mdf, or an .iso.",
+      "formats": [{"type": "file", "extensions": ["cue", "bin", "mds", "mdf", "iso"]}]
     },
     {
       "id": "voices",
       "role": "other",
       "optional": true,
-      "label": "Your Japanese Rockman 8 disc: the Saturn's (T-1214G) or the PlayStation's (Rockman 8: Metal Heroes, SLPS-00630)",
-      "help": "Only for Japanese voices: the spoken lines are then the Japanese ones, with the English text. The Saturn disc gives all of them, the PlayStation disc the scenes' lines. A .cue, the .bin of the first track, an .mds or .mdf, or an .iso. The movies keep their English voices.",
+      "label": "Optional: Rockman 8 for the Saturn (Japan, T-1214G)",
+      "help": "For Japanese voices: every spoken line, and the Japanese cuts of the movies. Any of your other discs can go on any of these three lines: the game tells them apart. A .cue, the .bin of the first track, an .mds or .mdf, or an .iso.",
       "formats": [{"type": "file", "extensions": ["cue", "bin", "mds", "mdf", "iso"]}]
     }
   ],
   "start": {
     "program": ["Mega-Man-8-Recomp-Windows-x64.exe"],
-    "args": ["--play", "--game={input:game}", "--psx-disc={input:psx}", "--voice-disc={input:voices}"]
+    "args": ["--play", "--game={input:game}", "--other-disc={input:psx}", "--other-disc={input:psx_japan}",
+             "--other-disc={input:voices}"]
   },
   "prepare": {
     "program": ["Mega-Man-8-Recomp-Windows-x64.exe"],
     "args": ["--prepare-content", "--game={input:game}"],
     "label": "Download build tools and build the game from your disc",
     "done": [
-      "{data}/Installations/bf716c225dfcfa4a/T-1216H/ready",
-      "{data}/Installations/bf716c225dfcfa4a/T-1216H/native/megaman8.exe"
+      "{data}/Installations/55d4ba448d4d52d4/T-1216H/ready",
+      "{data}/Installations/55d4ba448d4d52d4/T-1216H/native/megaman8.exe"
     ]
   },
   "saves": ["{data}/saves", "{data}/settings.ini"],
@@ -50,6 +59,28 @@
     "logs": [{"path": "{data}/logs"}]
   },
   "settings": [
+    {
+      "id": "movies",
+      "label": "High-quality movies",
+      "group": "Movies and voices",
+      "help": "Needs a PlayStation disc. With Japanese voices from the Japanese PlayStation disc alone, the movies are always its own.",
+      "in": "args",
+      "choices": [
+        {"label": "Yes", "args": ["--movies=playstation"]},
+        {"label": "No", "args": ["--movies=saturn"]}
+      ]
+    },
+    {
+      "id": "voices",
+      "label": "Japanese voices",
+      "group": "Movies and voices",
+      "help": "Needs a Japanese disc. The Saturn's gives every line and the movies' Japanese cuts; the PlayStation's gives the scenes' lines, and its movies in Japanese. The text stays English.",
+      "in": "args",
+      "choices": [
+        {"label": "Yes", "args": ["--voices=japanese"]},
+        {"label": "No", "args": ["--voices=english"]}
+      ]
+    },
     {
       "id": "window",
       "label": "Window mode",

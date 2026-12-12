@@ -161,7 +161,8 @@ class Kit:
             if save:
                 cmd += ["--state-save", "%d:%s" % (frame - 1, save)]
             env = dict(os.environ)
-            env.pop("MM8_PSX_DISC", None)
+            for name in ("MM8_DISCS", "MM8_PSX_DISC", "MM8_VOICE_DISC"):  # (the Saturn disc alone)
+                env.pop(name, None)
             if peek is not None:
                 env["SATRECOMP_PEEK"] = "%08X" % peek
             done = subprocess.run(cmd, cwd=scratch, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
