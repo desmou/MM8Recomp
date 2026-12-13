@@ -1,7 +1,7 @@
 # Mega Man 8 Recomp
 
 [![GitHub stars](https://img.shields.io/github/stars/desmou/MM8Recomp?style=flat)](https://github.com/desmou/MM8Recomp)
-[![Windows preview](https://img.shields.io/github/v/release/desmou/MM8Recomp?label=Windows%20preview&color=blue)](https://github.com/desmou/MM8Recomp/releases/latest)
+[![Windows and Linux preview](https://img.shields.io/github/v/release/desmou/MM8Recomp?label=Windows%20%26%20Linux%20preview&color=blue)](https://github.com/desmou/MM8Recomp/releases/latest)
 [![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 [![CI](https://github.com/desmou/MM8Recomp/actions/workflows/ci.yml/badge.svg)](https://github.com/desmou/MM8Recomp/actions/workflows/ci.yml)
 
@@ -15,8 +15,7 @@ image is part of the port.
 > **An early preview, built on your own computer.** The game starts, its movies, title and menus
 > run, and the opening stage and the first four robot masters' stages have been played, to a boss
 > beaten and its weapon got. The other stages have only been seen at their starts, in runs with no
-> window. Widescreen is experimental. No game is downloaded: on Windows (and on Linux from v0.1.5,
-> planned),
+> window. Widescreen is experimental. No game is downloaded: on Windows and Linux,
 > [the launcher](https://github.com/desmou/MM8Recomp/releases/latest) builds the port on your own
 > computer from this source and your own disc; elsewhere you build it yourself
 > ([Playing](#playing)). See [Status](#status) for what is wrong
@@ -110,12 +109,12 @@ toolkit's checks, and both programs started with nothing but Windows on the sear
 MSYS2's GCC, and on Linux and macOS, only the building is tried, by this repository's CI, which has
 no disc. Nobody has played there yet.
 
-On Windows there is also a launcher of the kind Command Mission Recomp has: one program
+On Windows and Linux there is also a launcher of the kind Command Mission Recomp has: one program
 that does the build for a player, in a window, from nothing but their disc. From the
 [latest release](https://github.com/desmou/MM8Recomp/releases/latest), download
-**Mega-Man-8-Recomp-Windows-x64.exe**. A Linux launcher is planned for v0.1.5 and not released yet:
-it will be **Mega-Man-8-Recomp-v&lt;version&gt;-Linux-x64.tar.gz**, to unpack (any distribution with
-glibc 2.35 or newer, SteamOS included). Open it and click **Choose disc…**; [docs/LAUNCHER.md](docs/LAUNCHER.md) says
+**Mega-Man-8-Recomp-Windows-x64.exe** on Windows, or on Linux
+**Mega-Man-8-Recomp-v&lt;version&gt;-Linux-x64.tar.gz** and unpack it (any distribution with glibc 2.35 or
+newer, SteamOS included; new in v0.1.5). Open it and click **Choose disc…**; [docs/LAUNCHER.md](docs/LAUNCHER.md) says
 what it does and how it is built. The Linux launcher is new: it has set the game up from a disc on
 Ubuntu 22.04 (under WSL), and the game it built ran its opening with no window, but nobody has played
 with it on Linux yet.

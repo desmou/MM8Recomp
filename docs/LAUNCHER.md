@@ -72,8 +72,7 @@ then removes the older build.
 
 ## On Linux
 
-**Planned for v0.1.5, not released yet:** no release so far has a Linux file. From v0.1.5 on, the
-release's `Mega-Man-8-Recomp-v<version>-Linux-x64.tar.gz` holds the program. Unpack it into a
+From v0.1.5 on, the release's `Mega-Man-8-Recomp-v<version>-Linux-x64.tar.gz` holds the program. Unpack it into a
 folder of your own and start `Mega-Man-8-Recomp-Linux-x64`. The first time, it asks where it is to
 live, as the Windows one does: **Install** copies it to `~/.local/bin/mega-man-8-recomp`, with an entry
 in your applications menu (`~/.local/share/applications/mega-man-8-recomp.desktop` and its icon), and
