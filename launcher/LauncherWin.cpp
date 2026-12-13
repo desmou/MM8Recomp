@@ -318,7 +318,7 @@ Tail read_tail() {
             tail.wrong = wide(line.substr(17));
         } else {
             // (the setup's own failures say who is speaking, which the window does not need)
-            tail.last = wide(line.substr(line.rfind("Windows setup: ", 0) == 0 ? 15 : 0, 240));
+            tail.last = wide(line.substr(line.rfind("Setup: ", 0) == 0 ? 7 : 0, 240));
         }
     }
     return tail;

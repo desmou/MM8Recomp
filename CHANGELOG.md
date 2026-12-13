@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.5
+
+- A launcher for Linux: `Mega-Man-8-Recomp-v0.1.5-Linux-x64.tar.gz` holds one program that does what
+  the Windows launcher does, in the same window: it carries the sources, downloads the Linux build-tool
+  pack (its own compiler and system root, so nothing from the distribution is needed), builds the game
+  from your disc and starts it. It installs for the user (`~/.local/bin`, with an entry in the
+  applications menu) or keeps its Data folder beside itself, takes a disc dropped on its window, and
+  runs on glibc 2.35 and newer (Ubuntu 22.04 on, SteamOS 3). RecompLauncher gets it from the same
+  release. docs/LAUNCHER.md: On Linux.
+- The toolkit copy builds with Linux's headers (`video/gpu.cpp` includes `<cstddef>`), and the setup
+  turns off CMake's scan for C++ modules, which the Linux pack has no scanner for.
+- `launcher/release_check.py`, run by `package.py` on every release folder and by CI: what RecompLauncher
+  would install for each system (a port of its file-picking rules, with its catalog's patterns as last
+  seen), exactly one file each, archives, programs, run bits and `SHA256SUMS`; `--self-test` has the
+  case of a Linux `.tar.xz` that a stale `.zip` pattern misses, and `--live` compares the live catalog,
+  in a CI job of its own that doesn't gate. docs/LAUNCHER.md: Which file RecompLauncher installs.
+- The player's setup is one script for both systems, `scripts/build_game.py` (it was
+  `build_windows.py`), started by `prepare_windows.ps1` on Windows and `prepare_linux.sh` on Linux.
+- `recomplauncher.json` names both programs, and its `prepare.done` names the `ready` file alone,
+  which the setup writes once the game is built and has started.
+- CI builds the Linux launcher as a release does, on Ubuntu 22.04, and has it draw its pages.
+
 ## 0.1.4
 
 - Your other discs, and two questions. The launcher's Options page takes any of Mega Man 8 for the

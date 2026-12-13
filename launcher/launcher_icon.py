@@ -7,6 +7,7 @@ GPL-3.0-only), by the same maintainer.
 """
 import math
 import struct
+import zlib
 
 CENTRE = (32.0, 35.0)
 TILT = math.radians(-20)
@@ -96,3 +97,14 @@ def windows_icon(render=rgba):
         header.extend(struct.pack('<BBBBHHII', dim, dim, 0, 0, 1, 32, len(image), position))
         position += len(image)
     return bytes(header) + b''.join(images.values()), images
+
+
+def png(size, render=rgba):
+    """The icon as a PNG file (for the Linux launcher: its window, and its entry in the applications menu)."""
+    pixels = render(size)
+    rows = b"".join(b"\0" + pixels[y * size * 4:(y + 1) * size * 4] for y in range(size))
+
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)) +
+            chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))

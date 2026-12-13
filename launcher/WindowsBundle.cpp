@@ -121,7 +121,7 @@ void extract(const fs::path& folder) {
 
 bool have_support(const fs::path& folder) {
     std::error_code ec;
-    return fs::is_regular_file(folder / L"unpacked.txt", ec) && fs::is_regular_file(folder / L"scripts/build_windows.py", ec) &&
+    return fs::is_regular_file(folder / L"unpacked.txt", ec) && fs::is_regular_file(folder / L"scripts/build_game.py", ec) &&
            fs::is_regular_file(folder / L"scripts/prepare_windows.ps1", ec);
 }
 

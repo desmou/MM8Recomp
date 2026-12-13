@@ -1,5 +1,5 @@
 # A copy of the satrecomp toolkit, made by its tools/sync-toolkit.sh. Do not change it here.
-commit ac4c7dff5990a324b4ba6cd02641958f1fbf93ea
+commit 258690b4ec43bdfb512a8f5a80768f47f724deea
 87feb3b2ade3dc944b5e7005da6608ee27e6aad48a36a399acddac2c1fc2a921  .gitignore
 c4cd09f18cf10c65b823b7bae6744077023492ba49efa1cf0d2be051f2962192  CMakeLists.txt
 8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903  LICENSE
@@ -242,7 +242,7 @@ bdfbcf2cf8284cba3f2063de49aa72d10ffe44fa5fe49258e7957bb8b3eb25d7  tools/sync-com
 7f243cc9fd3cebf3df1464606a722858c6a50f74f50482fed4772efaca23a5a4  video/base.h
 f6ef70ab6becbf44b3df566fbcec35414338b12111c82ff8934b57a825e66def  video/counters.h
 a10d19f2d9c426a45824387cf107f6f54ad42cdcd2575754744e4339f247aa99  video/frame.h
-de54df01256beaa105c55e8218501ae6b2e783eecca1ea91826d27ae66e53472  video/gpu.cpp
+570f2867f1245f6c28e026801d2a11bb9bbb8d281a519227c048dc690588d1e3  video/gpu.cpp
 b505c11189d75166d546451fe5214b96d35116773b468093e3f52f408e812d53  video/gpu.h
 bb0c2f5b93fd56d73a1bb4ba237a2e6311d48b10e6b00bd05a8e132419f8a502  video/layers.cpp
 defd923b22551c09728b98006125fb5d98dd83542470e16340e63f7f3b8a63e5  video/raster.cpp

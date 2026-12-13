@@ -25,14 +25,24 @@ A program given out as a binary must carry those licenses.
 
 The Windows launcher in `launcher/` is adapted from the launcher of
 [Command Mission Recomp](https://github.com/desmou/MMXCMRecomp) (GPL-3.0-only), by this project's
-maintainer, and `scripts/build_windows.py` and `scripts/prepare_windows.ps1` follow its setup scripts.
+maintainer, and `scripts/build_game.py` and `scripts/prepare_windows.ps1` follow its setup scripts
+(`scripts/prepare_linux.sh` is the Linux counterpart of the second).
 The launcher program has zlib linked into it (the zlib license). It also carries the updater,
 [WinSparkle](https://github.com/vslavik/winsparkle) 0.9.4's `WinSparkle.dll` (MIT license, with expat, MIT
 license), which `launcher/package.py` downloads pinned by its SHA-256; the launcher writes it, with both
 licenses, into `Data/Updater/`. `launcher/WindowsUpdates.cpp` is adapted from Command Mission Recomp's. The build tools a player's setup
 downloads are the `cmake-clang-v1` pack of
 [retcomm-toolchains](https://github.com/TechnicallyComputers/retcomm-toolchains): LLVM, CMake, Ninja,
-Python, SDL 3 and zlib, each under its own license. None of them is in this repository.
+Python, SDL 3 and zlib, each under its own license (on Linux, with a system root of Ubuntu 22.04's C and
+C++ libraries). None of them is in this repository.
+
+The Linux launcher (`launcher/LauncherLinux.cpp` and its `Linux*` files) draws the Windows launcher's
+window with [Dear ImGui](https://github.com/ocornut/imgui) 1.92.9b (MIT license) and the
+[Inter](https://github.com/rsms/inter) typeface 4.1 (SIL Open Font License 1.1), which
+`launcher/package.py` downloads pinned by their SHA-256 as the toolkit's launcher pins them, and has SDL 3
+(zlib license), zlib and GCC's libstdc++ (GPL with the GCC Runtime Library Exception) linked into it, from
+the Linux build-tool pack. Their licenses go beside it in the release's tarball, as
+`THIRD-PARTY-LICENSES.txt`.
 
 No game data, disc image, BIOS or generated translated code is part of this repository, and no picture
 or sound recorded from the game. The files in `games/megaman8/movies/` are lists of button presses.

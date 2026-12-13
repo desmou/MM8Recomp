@@ -1,15 +1,25 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Build the Windows launcher: one program that carries the port's sources and builds the game from a disc.
+"""Build the launchers: one program for Windows and one for Linux, each carrying the port's sources and building the game from a disc.
 
     python launcher/package.py                (with the build tools on PATH: clang++, windres, zlib)
+    python launcher/package.py --system linux (the Linux launcher alone; --system windows, the Windows one)
 
 What goes into the program is the files git tracks here (as they are in the working tree) that a
 player's build or the Read me button needs: scripts/, tools/dev.py, games/, satrecomp/ (without its
 Android part), launcher/, docs/ and the documents at the top. Nothing made from a game can be among
 them: git ignores those, tools/audit.sh checks the tracked files, and this script refuses the file
 types again. The result is written to dist/<version>-<sixteen digits of the sources' hash>/: the
-program, and for RecompLauncher a zip of it with recomplauncher.json beside it (docs/LAUNCHER.md).
+Windows program, and for RecompLauncher a zip of it with recomplauncher.json beside it; and the Linux
+program in a tarball with recomplauncher.json beside it, for players and for RecompLauncher alike
+(docs/LAUNCHER.md).
+
+The Linux program is made with the same clang (on Windows, a cross-compiler for Linux is what clang is
+anyway), with the system root, SDL 3 and zlib of the Linux build-tool pack, the one a player's Linux
+setup uses (scripts/prepare_linux.sh: downloaded once, pinned by its SHA-256, and only its system root and
+libraries are unpacked), and Dear ImGui and the Inter typeface, pinned as the toolkit's launcher pins them.
+It runs on glibc 2.35 (Ubuntu 22.04, SteamOS 3) and newer, and needs no library the system lacks: SDL opens
+X11, Wayland and the sound system's libraries itself, if they are there.
 
 The packaging steps (a zip of sources as a resource, checked again in the linked program) follow
 those of Command Mission Recomp (github.com/desmou/MMXCMRecomp, GPL-3.0-only), by the same
@@ -17,7 +27,10 @@ maintainer.
 """
 import argparse
 import base64
+from concurrent.futures import ThreadPoolExecutor
+import gzip
 import hashlib
+import io
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -27,6 +40,7 @@ import stat
 import struct
 import subprocess
 import sys
+import tarfile
 import tempfile
 import urllib.request
 import zipfile
@@ -35,9 +49,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
 sys.path[:0] = [str(ROOT / "launcher"), str(ROOT / "scripts")]
 import launcher_icon  # noqa: E402
-import build_windows  # noqa: E402  (what a player's build is made from: SOURCES)
+import build_game  # noqa: E402  (what a player's build is made from: SOURCES)
+import release_check  # noqa: E402  (what RecompLauncher picks from a release, and each file checked)
 
 WINDOWS_EXE = "Mega-Man-8-Recomp-Windows-x64.exe"
+LINUX_PROGRAM = "Mega-Man-8-Recomp-Linux-x64"
 PROFILE = "recomplauncher.json"  # (what RecompLauncher reads: it goes beside the program in the release zip)
 FOLDERS = ("scripts/", "games/", "satrecomp/", "launcher/", "docs/")
 FILES = {"tools/dev.py", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md", "CONTRIBUTING.md", "VERSION"}
@@ -47,6 +63,7 @@ REFUSED = {".cue", ".bin", ".iso", ".chd", ".img", ".ccd", ".mds", ".mdf", ".sav
            ".rar", ".exe", ".dll", ".o", ".obj", ".a"}
 LAUNCHER_SOURCES = ("LauncherWin.cpp", "LauncherView.cpp", "LauncherView.h", "WindowsBundle.cpp", "WindowsBundle.h",
                     "WindowsInstall.cpp", "WindowsInstall.h", "WindowsUpdates.cpp", "WindowsUpdates.h")
+LINUX_SOURCES = ("LauncherLinux.cpp", "LinuxView.cpp", "LinuxView.h", "LinuxBundle.cpp", "LinuxBundle.h")
 # The game's disc reader, which the launcher tells the player's other discs apart with (LauncherWin.cpp: identify)
 SHARED_SOURCES = ("games/megaman8/src/psx_movie.cpp", "games/megaman8/src/psx_movie.h")
 # The launcher's own updates (launcher/WindowsUpdates.cpp): WinSparkle, pinned as Command Mission Recomp pins it, and
@@ -55,6 +72,15 @@ SHARED_SOURCES = ("games/megaman8/src/psx_movie.cpp", "games/megaman8/src/psx_mo
 WINSPARKLE = ("https://github.com/vslavik/winsparkle/releases/download/v0.9.4/WinSparkle-0.9.4.zip",
               "6037df37fc263bd1650a1c4949681a9d40ffe991d01f35892a406cb5d103c976", "WinSparkle-0.9.4/")
 FEED = "https://github.com/desmou/MM8Recomp/releases/latest/download/appcast.xml"
+# The Linux launcher's makings: the Linux build-tool pack (as scripts/prepare_linux.sh pins it: its system root, SDL 3 and
+# zlib), and Dear ImGui and Inter as satrecomp/recomp-common/launcher/launcher.cmake pins them
+LINUX_PACK = ("https://github.com/TechnicallyComputers/retcomm-toolchains/releases/download/v1.0.14/cmake-clang-v1-linux-x64.zip",
+              "597c8d343a3cf02ba6f6b2ae7cf6fe2fef125dde8feff62a144e8dd3da3d484e")
+IMGUI = ("https://github.com/ocornut/imgui/archive/refs/tags/v1.92.9b.tar.gz",
+         "21d8a0a565e85dce943e375db00812c2f3f0ab21f3f0f7964e364a63422d7f99", "imgui-1.92.9b/")
+INTER = ("https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip",
+         "9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e")
+LINUX_TAIL = b"MM8-SRC1"  # (after the sources' zip and its size: LinuxBundle.cpp reads them back from the program's end)
 UPDATE_KEY = "launcher/update-key.pub"
 
 
@@ -87,9 +113,9 @@ def sources(root):
         if len(data) > 2 << 20:
             raise ValueError(f"Too large for a source file: {name}")
         found[name] = data
-    for needed in ("scripts/build_windows.py", "scripts/prepare_windows.ps1", "tools/dev.py", "satrecomp/COMMIT",
-                   f"games/{build_windows.GAME}/game.cfg", "README.md", "LICENSE", "VERSION",
-                   *("launcher/" + name for name in LAUNCHER_SOURCES), *SHARED_SOURCES):
+    for needed in ("scripts/build_game.py", "scripts/prepare_windows.ps1", "scripts/prepare_linux.sh", "tools/dev.py",
+                   "satrecomp/COMMIT", f"games/{build_game.GAME}/game.cfg", "README.md", "LICENSE", "VERSION",
+                   *("launcher/" + name for name in LAUNCHER_SOURCES + LINUX_SOURCES), *SHARED_SOURCES):
         if needed not in found:
             raise ValueError(f"Missing from the sources (is it tracked by git?): {needed}")
     return found
@@ -98,8 +124,8 @@ def sources(root):
 def runtime_revision(source):
     """Names what a player's build is made from: with any of it changed, the launcher builds the game again."""
     def input_of_a_build(name):
-        return name == "scripts/prepare_windows.ps1" or any(
-            name == entry or name.startswith(entry + "/") for entry in build_windows.SOURCES)
+        return name in ("scripts/prepare_windows.ps1", "scripts/prepare_linux.sh") or any(
+            name == entry or name.startswith(entry + "/") for entry in build_game.SOURCES)
     digest = hashlib.sha256()
     for name in sorted(n for n in source if input_of_a_build(n)):
         digest.update(name.encode() + b"\0" + hashlib.sha256(source[name]).digest())
@@ -108,7 +134,7 @@ def runtime_revision(source):
 
 def game_cfg(source):
     values = {}
-    for raw in source[f"games/{build_windows.GAME}/game.cfg"].decode("utf-8").splitlines():
+    for raw in source[f"games/{build_game.GAME}/game.cfg"].decode("utf-8").splitlines():
         line = raw.split("#", 1)[0]
         if "=" in line:
             key, value = line.split("=", 1)
@@ -171,14 +197,15 @@ def windows_resources(binary, resource_type=10):
 
 
 def launcher_profile(root, source):
-    """recomplauncher.json, refused if it no longer names this program or the folder this build is made in."""
+    """recomplauncher.json, refused if it no longer names these programs or the folder this build is made in."""
     data = (root / PROFILE).read_bytes()
     profile = json.loads(data)
     region = "{data}/Installations/" + runtime_revision(source) + "/" + game_cfg(source)["disc_product"] + "/"
-    done = [region + "ready", region + f"native/{build_windows.GAME}.exe"]
-    if (profile["start"]["program"] != [WINDOWS_EXE] or profile["prepare"]["program"] != [WINDOWS_EXE]
-            or profile["prepare"]["done"] != done):
-        raise ValueError(f"{PROFILE} is behind this build: its start and prepare program must be {WINDOWS_EXE}, "
+    # (one list for both systems: the game's own file is named differently on each, and `ready` is written after it)
+    done = [region + "ready"]
+    programs = [WINDOWS_EXE, LINUX_PROGRAM]
+    if profile["start"]["program"] != programs or profile["prepare"]["program"] != programs or profile["prepare"]["done"] != done:
+        raise ValueError(f"{PROFILE} is behind this build: its start and prepare program must be {json.dumps(programs)}, "
                          f"and its prepare.done {json.dumps(done)}")
     return data
 
@@ -219,20 +246,38 @@ def tools(given):
     return cxx, Path(windres), [], ["-lz"]
 
 
-def winsparkle():
-    """The pinned WinSparkle archive, downloaded once into a cache and checked against its SHA-256 every time."""
-    url, digest, _ = WINSPARKLE
-    cache = Path(os.environ.get("MM8_UPDATE_TOOLS") or Path.home() / ".cache/mega-man-8-recomp/update-tools")
-    path = cache / url.rsplit("/", 1)[1]
+def cache_folder():
+    return Path(os.environ.get("MM8_UPDATE_TOOLS") or Path.home() / ".cache/mega-man-8-recomp/update-tools")
+
+
+def file_sha(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def cached(url, digest, name=None):
+    """A pinned download, kept once in a cache and checked against its SHA-256 every time."""
+    cache = cache_folder()
+    path = cache / (name or url.rsplit("/", 1)[1])
     if not path.is_file():
         cache.mkdir(parents=True, exist_ok=True)
-        pending = path.with_suffix(".part")
-        with urllib.request.urlopen(url, timeout=90) as response, pending.open("wb") as out:
+        pending = path.with_name(path.name + ".part")
+        request = urllib.request.Request(url, headers={"User-Agent": "package.py"})
+        with urllib.request.urlopen(request, timeout=90) as response, pending.open("wb") as out:
             shutil.copyfileobj(response, out)
         pending.replace(path)
-    if sha(path.read_bytes()) != digest:
-        raise ValueError(f"{path} is not the pinned WinSparkle (SHA-256 {digest}): delete it to download it again")
+    if file_sha(path) != digest:
+        raise ValueError(f"{path} is not the pinned file (SHA-256 {digest}): delete it to download it again")
     return path
+
+
+def winsparkle():
+    """The pinned WinSparkle archive."""
+    url, digest, _ = WINSPARKLE
+    return cached(url, digest)
 
 
 def build_number(version):
@@ -316,6 +361,161 @@ def windows_launcher(source, work, cxx, key, feed):
     return binary, version, support_hash, revision
 
 
+def linux_pack():
+    """Of the Linux build-tool pack, what the Linux launcher is made with: its system root, SDL 3 and zlib, and clang's
+    files for Linux. Unpacked once beside the pinned zip (or MM8_LINUX_PACK: a pack already unpacked)."""
+    given = os.environ.get("MM8_LINUX_PACK")
+    if given:
+        return Path(given)
+    url, digest = LINUX_PACK
+    folder = cache_folder() / f"linux-pack-{digest[:16]}"
+    if (folder / "unpacked.txt").is_file():
+        return folder
+    archive = cached(url, digest)
+    stage = folder.with_name(folder.name + ".part")
+    shutil.rmtree(stage, ignore_errors=True)
+    wanted = re.compile(r"(sysroot|deps)/.+|lib/clang/\d+/(include/.+|lib/x86_64-unknown-linux-gnu/"
+                        r"(libclang_rt\.builtins\.a|clang_rt\.crt(begin|end)\.o))")
+    with zipfile.ZipFile(archive) as pack:
+        for item in pack.infolist():
+            if not item.is_dir() and wanted.fullmatch(item.filename):
+                pack.extract(item, stage)
+    (stage / "unpacked.txt").write_text("complete\n", encoding="ascii")
+    shutil.rmtree(folder, ignore_errors=True)
+    stage.rename(folder)
+    return folder
+
+
+def c_array(name, data):
+    lines = [f"extern const unsigned char {name}[] = {{"]
+    for start in range(0, len(data), 24):
+        lines.append(",".join(str(b) for b in data[start:start + 24]) + ",")
+    lines.append(f"}};\nextern const unsigned long {name}_size = {len(data)};\n")
+    return "\n".join(lines)
+
+
+def glibc_needed(binary):
+    """The newest glibc version an ELF program asks for."""
+    found = {tuple(int(n) for n in m.split(b".")) for m in re.findall(rb"GLIBC_(\d+(?:\.\d+)+)\0", binary)}
+    return max(found) if found else (0,)
+
+
+def linux_launcher(source, work, cxx, support, support_hash, revision, version):
+    pack = linux_pack()
+    sysroot = pack / "sysroot"
+    clang_files = sorted((pack / "lib/clang").iterdir())[-1]
+    host_pack = os.environ.get("RETCOMM_TOOLCHAIN_DIR")
+    cxx = cxx or shutil.which("clang++") or (host_pack and str(Path(host_pack) / "bin/clang++"))
+    if not cxx:
+        raise ValueError("No clang++: put the build tools on PATH (the cmake-clang-v1 pack's env script), or give --cxx")
+    cfg = game_cfg(source)
+    for name in LINUX_SOURCES:
+        (work / name).write_bytes(source["launcher/" + name])
+    for name in SHARED_SOURCES:
+        (work / Path(name).name).write_bytes(source[name])
+    url, digest, top = IMGUI
+    imgui = work / "imgui"
+    with tarfile.open(cached(url, digest), "r:gz") as archive:
+        imgui_license = archive.extractfile(top + "LICENSE.txt").read().decode("utf-8")
+        for name in ("imgui.cpp", "imgui_draw.cpp", "imgui_tables.cpp", "imgui_widgets.cpp", "imgui.h", "imgui_internal.h",
+                     "imconfig.h", "imstb_rectpack.h", "imstb_textedit.h", "imstb_truetype.h",
+                     "backends/imgui_impl_sdl3.cpp", "backends/imgui_impl_sdl3.h", "backends/imgui_impl_sdlrenderer3.cpp",
+                     "backends/imgui_impl_sdlrenderer3.h"):
+            target = imgui / Path(name).name
+            target.parent.mkdir(exist_ok=True)
+            target.write_bytes(archive.extractfile(top + name).read())
+    url, digest = INTER
+    with zipfile.ZipFile(cached(url, digest)) as archive:
+        fonts = {variable: archive.read(f"extras/ttf/{face}.ttf") for variable, face in
+                 (("font_regular", "Inter-Regular"), ("font_bold", "Inter-Bold"), ("font_title", "Inter-BlackItalic"),
+                  ("font_medium", "Inter-Medium"))}
+        inter_license = archive.read("LICENSE.txt").decode("utf-8")
+    assets = {**fonts, "launcher_icon_png": launcher_icon.png(256)}
+    (work / "linux_assets.h").write_text(
+        "// Written by launcher/package.py: the Inter typeface (SIL Open Font License 1.1) and the launcher's icon\n#pragma once\n" +
+        "".join(f"extern const unsigned char {n}[];\nextern const unsigned long {n}_size;\n" for n in assets), encoding="ascii")
+    (work / "linux_assets.cpp").write_text('#include "linux_assets.h"\n' + "".join(c_array(n, d) for n, d in assets.items()),
+                                           encoding="ascii")
+    product = cfg["disc_product"]
+    (work / "channel.h").write_text(
+        f'// Written by launcher/package.py\n'
+        f'#define MM8_VERSION "{version}"\n'
+        f'#define MM8_SUPPORT_SHA "{support_hash}"\n'
+        f'#define MM8_RUNTIME_ID "{revision}"\n'
+        f'#define MM8_DISC_PRODUCT "{product}"\n'
+        f'#define MM8_DISC_NAME {json.dumps(cfg["disc_name"])}\n'
+        f'#define MM8_DISCLAIMER {json.dumps(cfg["disclaimer"])}\n'
+        f'#define MM8_GAME_EXE {json.dumps(cfg["id"])}\n', encoding="ascii")
+    target = ["--target=x86_64-unknown-linux-gnu", f"--sysroot={sysroot}", "-resource-dir", str(clang_files)]
+    includes = ["-isystem", str(sysroot / "usr/include/c++/12"), "-isystem", str(sysroot / "usr/include/x86_64-linux-gnu/c++/12"),
+                "-I.", "-Iimgui", f"-I{pack / 'deps/include'}"]
+    common = [str(cxx), *target, *includes, "-std=c++20", "-O2", "-DNDEBUG", "-fPIE", "-ffunction-sections", "-fdata-sections",
+              f"-ffile-prefix-map={work}=.", "-c"]
+    own = ["-Wall", "-Wextra", "-Wno-missing-field-initializers", "-finput-charset=UTF-8"]
+    units = [(name, own) for name in ("LauncherLinux.cpp", "LinuxView.cpp", "LinuxBundle.cpp", "psx_movie.cpp")]
+    units += [(f"imgui/{name}", []) for name in ("imgui.cpp", "imgui_draw.cpp", "imgui_tables.cpp", "imgui_widgets.cpp",
+                                                   "imgui_impl_sdl3.cpp", "imgui_impl_sdlrenderer3.cpp")]
+    units.append(("linux_assets.cpp", []))
+
+    def build(unit):
+        name, warnings = unit
+        result = subprocess.run([*common, *warnings, name, "-o", name + ".o"], cwd=work, capture_output=True, text=True)
+        if result.returncode:
+            raise ValueError(f"{name} did not compile:\n{result.stdout}{result.stderr}")
+        if warnings and (result.stdout or result.stderr):
+            print(result.stdout + result.stderr, end="", file=sys.stderr)  # (the launcher's own warnings)
+        return name + ".o"
+    with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+        objects = list(pool.map(build, units))
+    subprocess.run([str(cxx), *target, "-fuse-ld=lld", "--rtlib=compiler-rt", "--unwindlib=libgcc",
+                    f"-L{sysroot / 'usr/lib/gcc/x86_64-linux-gnu/12'}", "-pie", "-static-libstdc++", "-Wl,--gc-sections",
+                    "-Wl,--build-id=none", "-s", *objects, str(pack / "deps/lib/libSDL3.a"), str(pack / "deps/lib/libz.a"), "-lm",
+                    "-o", "launcher"], cwd=work, check=True)
+    binary = (work / "launcher").read_bytes()
+    if binary[:4] != b"\x7fELF" or binary[4] != 2 or struct.unpack_from("<H", binary, 18)[0] != 0x3E:
+        raise ValueError("Expected a 64-bit x86 Linux program")
+    if glibc_needed(binary) > (2, 35):
+        raise ValueError(f"The Linux launcher asks for glibc {'.'.join(map(str, glibc_needed(binary)))}: more than 2.35")
+    carried = support.read_bytes()
+    program = binary + carried + struct.pack("<Q", len(carried)) + LINUX_TAIL
+    # (the licenses of what is linked into the program, for the tarball beside it)
+    zlib_header = (pack / "deps/include/zlib.h").read_text(encoding="utf-8", errors="replace")
+    zlib_license = zlib_header[zlib_header.index("Copyright"):zlib_header.index("*/")].strip()
+    sdl_license = (pack / "deps/share/licenses/SDL3/LICENSE.txt").read_text(encoding="utf-8")
+    licenses = (f"{LINUX_PROGRAM} is Mega Man 8 Recomp's Linux launcher (GPL-3.0-only: the LICENSE file of its sources, which it "
+                "carries). Linked into it are the following, each under its own license.\n")
+    for title, text in (("Dear ImGui 1.92.9b (github.com/ocornut/imgui)", imgui_license),
+                        ("The Inter typeface 4.1 (github.com/rsms/inter)", inter_license),
+                        ("SDL 3 (libsdl.org)", sdl_license), ("zlib (zlib.net)", zlib_license),
+                        ("The C++ library: GCC's libstdc++, under the GPL with the GCC Runtime Library Exception", "")):
+        licenses += f"\n\n==== {title} ====\n\n{text.strip()}\n" if text else f"\n\n==== {title} ====\n"
+    # (read back as LinuxBundle.cpp reads it)
+    size = struct.unpack_from("<Q", program, len(program) - 16)[0]
+    if program[-8:] != LINUX_TAIL or program[len(program) - 16 - size:-16] != carried:
+        raise ValueError("The Linux launcher's sources differ from the ones packed")
+    return program, licenses.encode("utf-8")
+
+
+def write_tarball(target, files):
+    """A .tar.gz that is the same bytes for the same files: sorted, one fixed date, no owner. files: name to (data, mode)."""
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+        for name, (data, mode) in sorted(files.items()):
+            item = tarfile.TarInfo(name)
+            item.size, item.mode, item.mtime = len(data), mode, 946684800
+            item.uid = item.gid = 0
+            item.uname = item.gname = ""
+            tar.addfile(item, io.BytesIO(data))
+    with target.open("xb") as out, gzip.GzipFile(filename="", mode="wb", fileobj=out, mtime=0, compresslevel=9) as packed:
+        packed.write(raw.getvalue())
+    with tarfile.open(target, "r:gz") as tar:
+        if sorted(tar.getnames()) != sorted(files):
+            raise ValueError("Tarball contents differ from the file list")
+        for name, (data, mode) in files.items():
+            if tar.extractfile(name).read() != data or tar.getmember(name).mode != mode:
+                raise ValueError(f"Tarball verification failed: {name}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--cxx", help="the x64 LLVM-MinGW clang++ (default: the one on PATH)")
@@ -323,6 +523,8 @@ def main():
     parser.add_argument("--check", action="store_true", help="list what a launcher would carry, and build nothing")
     parser.add_argument("--public-key", help=f"the update feed's public key, for a test (default: {UPDATE_KEY})")
     parser.add_argument("--feed", default=FEED, help="the update feed's address, for a test (default: the latest release's)")
+    parser.add_argument("--system", choices=("windows", "linux", "both"), default="both",
+                        help="which launchers to build (default: both)")
     args = parser.parse_args()
     source = sources(ROOT)
     profile = launcher_profile(ROOT, source)
@@ -336,21 +538,48 @@ def main():
         key = update_key(source, args.public_key)
         if not (args.feed.startswith("https://") or args.feed.startswith("http://127.0.0.1:")):
             raise ValueError("--feed: an https:// address, or http://127.0.0.1 for a test")
-        binary, version, support_hash, revision = windows_launcher(source, work, args.cxx, key, args.feed)
+        version = source["VERSION"].decode("ascii").strip()
+        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+            raise ValueError("VERSION must be three numbers, as in 0.1.0")
+        result = work / "result"
+        result.mkdir()
+        made = []  # (the release's files, for SHA256SUMS)
+        if args.system in ("windows", "both"):
+            windows = work / "windows"
+            windows.mkdir()
+            binary, version, support_hash, revision = windows_launcher(source, windows, args.cxx, key, args.feed)
+            (result / WINDOWS_EXE).write_bytes(binary)
+            catalog_zip = f"Mega-Man-8-Recomp-v{version}-Windows-x64.zip"
+            write_archive(result / catalog_zip, {WINDOWS_EXE: binary, PROFILE: profile})
+            made += [WINDOWS_EXE, catalog_zip]
+            print(f"Windows: {len(binary) / 1e6:.1f} MB; " + (f"updates from {args.feed}" if key else f"no updates (no {UPDATE_KEY})"))
+        if args.system in ("linux", "both"):
+            linux = work / "linux"
+            linux.mkdir()
+            support = linux / "support.zip"
+            write_archive(support, source)
+            support_hash, revision = sha(support.read_bytes()), runtime_revision(source)
+            program, licenses = linux_launcher(source, linux, args.cxx if args.system == "linux" else None, support,
+                                               support_hash, revision, version)
+            tarball = f"Mega-Man-8-Recomp-v{version}-Linux-x64.tar.gz"
+            write_tarball(result / tarball, {LINUX_PROGRAM: (program, 0o755), PROFILE: (profile, 0o644),
+                                             "THIRD-PARTY-LICENSES.txt": (licenses, 0o644)})
+            made.append(tarball)
+            print(f"Linux: {len(program) / 1e6:.1f} MB")
         destination = out / f"{version}-{support_hash[:16]}"
         if destination.exists():
             shutil.rmtree(destination)
-        result = work / "result"
-        result.mkdir()
-        (result / WINDOWS_EXE).write_bytes(binary)
-        catalog_zip = f"Mega-Man-8-Recomp-v{version}-Windows-x64.zip"
-        write_archive(result / catalog_zip, {WINDOWS_EXE: binary, PROFILE: profile})
-        (result / "SHA256SUMS").write_bytes(
-            f"{sha(binary)}  {WINDOWS_EXE}\n{sha((result / catalog_zip).read_bytes())}  {catalog_zip}\n".encode("ascii"))
+        (result / "SHA256SUMS").write_bytes("".join(f"{file_sha(result / name)}  {name}\n" for name in made).encode("ascii"))
+        # What RecompLauncher would pick for each system, and each file as it is: before the folder is finished.
+        systems = {"windows", "linux"} if args.system == "both" else {args.system}
+        try:
+            release_check.check_folder(result, version, systems)
+        except release_check.Problem as exc:
+            raise ValueError(f"the release check failed: {exc}")
         result.rename(destination)
-    print(f"{destination / WINDOWS_EXE}")
-    print(f"{len(binary) / 1e6:.1f} MB, {len(source)} source files in it; version {version}, builds named {revision}; "
-          + (f"updates from {args.feed}" if key else f"no updates (no {UPDATE_KEY})"))
+    for name in made:
+        print(destination / name)
+    print(f"{len(source)} source files in each; version {version}, builds named {revision}")
 
 
 if __name__ == "__main__":

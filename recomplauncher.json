@@ -3,7 +3,7 @@
   "format": 1,
   "name": "Mega Man 8 Recomp",
   "repo": "desmou/MM8Recomp",
-  "system": {"windows": {"graphics": {"vulkan": "1.0"}}},
+  "system": {"windows": {"graphics": {"vulkan": "1.0"}}, "linux": {"glibc": "2.35"}},
   "inputs": [
     {
       "id": "game",
@@ -39,18 +39,15 @@
     }
   ],
   "start": {
-    "program": ["Mega-Man-8-Recomp-Windows-x64.exe"],
+    "program": ["Mega-Man-8-Recomp-Windows-x64.exe", "Mega-Man-8-Recomp-Linux-x64"],
     "args": ["--play", "--game={input:game}", "--other-disc={input:psx}", "--other-disc={input:psx_japan}",
              "--other-disc={input:voices}"]
   },
   "prepare": {
-    "program": ["Mega-Man-8-Recomp-Windows-x64.exe"],
+    "program": ["Mega-Man-8-Recomp-Windows-x64.exe", "Mega-Man-8-Recomp-Linux-x64"],
     "args": ["--prepare-content", "--game={input:game}"],
     "label": "Download build tools and build the game from your disc",
-    "done": [
-      "{data}/Installations/55d4ba448d4d52d4/T-1216H/ready",
-      "{data}/Installations/55d4ba448d4d52d4/T-1216H/native/megaman8.exe"
-    ]
+    "done": ["{data}/Installations/be47f5d473eef8e1/T-1216H/ready"]
   },
   "saves": ["{data}/saves", "{data}/settings.ini"],
   "folders": {

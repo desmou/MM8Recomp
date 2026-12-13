@@ -1,11 +1,13 @@
-# The Windows launcher
+# The launchers, for Windows and Linux
 
 Part of [Mega Man 8 Recomp](../README.md).
 
-One program, `Mega-Man-8-Recomp-Windows-x64.exe`, that carries this repository's sources, has the
-game built from your own disc on your PC, and starts it. Nothing of the game is in it. It is the
-kind of launcher [Command Mission Recomp](https://github.com/desmou/MMXCMRecomp) has, and its window
-and packaging code came from there.
+One program, `Mega-Man-8-Recomp-Windows-x64.exe` on Windows and `Mega-Man-8-Recomp-Linux-x64` on
+Linux, that carries this repository's sources, has the game built from your own disc on your PC, and
+starts it. Nothing of the game is in it. It is the kind of launcher
+[Command Mission Recomp](https://github.com/desmou/MMXCMRecomp) has, and the Windows one's window and
+packaging code came from there. The Linux one has the same window, pages and files; what is its own is
+in [On Linux](#on-linux).
 
 ## Building it
 
@@ -18,8 +20,13 @@ python launcher/package.py
 
 writes `dist/<version>-<sixteen digits>/Mega-Man-8-Recomp-Windows-x64.exe`, about 6 MB (half of it the updater, WinSparkle), and beside
 it `Mega-Man-8-Recomp-v<version>-Windows-x64.zip`: the same program with `recomplauncher.json`, for
-RecompLauncher (below). What goes
-into it is the files git tracks here that a player's build or the Read me button needs
+RecompLauncher (below). It also writes `Mega-Man-8-Recomp-v<version>-Linux-x64.tar.gz`: the Linux
+program, about 7 MB, with `recomplauncher.json` and `THIRD-PARTY-LICENSES.txt`. The same clang makes it
+(clang is a cross-compiler for Linux as it is), with the system root, SDL 3 and zlib of the Linux
+build-tool pack, which `package.py` downloads once (about 830 MB, pinned by its SHA-256) and unpacks only
+those parts of; Dear ImGui and the Inter typeface come pinned too, as the toolkit's launcher pins them.
+`--system windows` or `--system linux` builds one of them. What goes
+into each is the files git tracks here that a player's build or the Read me button needs
 (`launcher/package.py` lists them, and refuses the file types of disc images, saves and programs);
 `python launcher/package.py --check` says how many without building.
 
@@ -62,6 +69,32 @@ folder, named `Data` below for both:
 The digits under `Installations` name what a build is made from (the game's sources, the toolkit,
 the recordings, the build scripts). A launcher made from other sources builds the game again and
 then removes the older build.
+
+## On Linux
+
+**Planned for v0.1.5, not released yet:** no release so far has a Linux file. From v0.1.5 on, the
+release's `Mega-Man-8-Recomp-v<version>-Linux-x64.tar.gz` holds the program. Unpack it into a
+folder of your own and start `Mega-Man-8-Recomp-Linux-x64`. The first time, it asks where it is to
+live, as the Windows one does: **Install** copies it to `~/.local/bin/mega-man-8-recomp`, with an entry
+in your applications menu (`~/.local/share/applications/mega-man-8-recomp.desktop` and its icon), and
+keeps its `Data` folder in `~/.local/share/Mega Man 8 Recomp`; **Keep it in this folder** puts `Data`
+beside the program. Then **Choose disc…**, as on Windows; you can also drop a disc image on the window
+(the Saturn disc is chosen, any of your other discs added), or start the program with its path.
+
+It runs on any 64-bit x86 Linux with glibc 2.35 or newer: Ubuntu 22.04 and later, Fedora 36 and later,
+Debian 12, Arch, SteamOS 3 (in desktop mode on a Steam Deck). It needs no packages of its own. SDL opens
+X11 or Wayland, and the sound system, itself. Choose disc… uses the desktop's own file chooser (through
+xdg-desktop-portal, or zenity where that is missing); with neither, drop the disc on the window.
+
+The setup (`scripts/prepare_linux.sh`) needs the internet the first time, for the Linux build-tool
+pack: about 830 MB to download and 2.6 GB unpacked, with its own compiler and system root, so nothing
+from your distribution is needed but `curl` or `wget` and `unzip`, `bsdtar` or `python3` to unpack it.
+A copy of the same pack that another recomp project put in `~/.local/share/retcomm/toolchains/` is
+used instead. The game it builds is `Data/Installations/<16 digits>/T-1216H/native/megaman8`.
+
+The Linux launcher has no updater: the Build page has **Releases page** in place of the update
+buttons. RecompLauncher finds it in a release by its name (see [Which file RecompLauncher
+installs](#which-file-recomplauncher-installs)).
 
 ## The pages
 
@@ -114,7 +147,8 @@ downloading it again.
        [--voices=japanese|english]
 ```
 
-`--install` installs the program for this Windows user, with no window, and prints where.
+`--install` installs the program for this Windows user (on Linux, for this user as Install does), with no
+window, and prints where. The Linux program takes all of these but `--check-release` and `--apply-update`.
 `--prepare-content` builds with no window and prints `progress <0..1> <text>` lines; a disc that is
 not the right one gets `wrong-input game <reason>` and exit code 2. `--play` starts the game and
 waits for it; `--scaling` and `--vsync` are for that start alone (the game's own settings are
@@ -129,13 +163,49 @@ disc, and on three lines of their own the other discs, any on any line), the set
 where saves, settings and logs are, and the options it shows (the two questions, window, aspect ratio,
 smooth motion, scaling, VSync). Its `dumps` entry is Redump's record of the disc's data track (Track 1 of
 T-1216H, the Anniversary Collector's Edition), for RecompLauncher's verified badge.
-It reaches players only in the release zip, so both the zip and the program go in every release.
+It reaches players only in the release zip and the Linux tarball, so all three files go in every release.
+Its `start` and `prepare` name both programs, and each system runs its own.
 Its `prepare.done` names the folder a build is made in, which changes whenever what a build is made
 from does: `launcher/package.py` refuses to package while the file is behind, and says what to
 write. To try it, unpack the zip into a folder and add that folder in RecompLauncher under
 Settings → Developers → Developer tools → Add a build.
 
 This program does not update itself, with RecompLauncher or without.
+
+### Which file RecompLauncher installs
+
+Every release file says its system and processor, in one scheme:
+
+| System | File | What it is |
+| --- | --- | --- |
+| Windows x64 | `Mega-Man-8-Recomp-Windows-x64.exe` | The launcher alone: what players download, and what its own updater and RecompLauncher's catalog both name, so its name never changes |
+| Windows x64 | `Mega-Man-8-Recomp-v<version>-Windows-x64.zip` | The same program with `recomplauncher.json` beside it |
+| Linux x64 | `Mega-Man-8-Recomp-v<version>-Linux-x64.tar.gz` | The Linux program (mode 755), `recomplauncher.json` and the licenses; from v0.1.5 |
+
+Beside them are `SHA256SUMS` and the update feed `appcast.xml`, which RecompLauncher never takes for a
+build. Only stable releases are made: no pre-releases or early-access builds.
+
+RecompLauncher picks a file for a PC from the words in the names (`src-tauri/src/assets.rs` in its
+repository), unless the game's entry in its catalog has a pattern for that system, `assets.<system>`.
+A pattern that matches nothing in a release means "no build for this system here", and the launcher
+falls back to an older release or says there is none, however current the release looks. These
+patterns live in the catalog on recomplauncher.com. Nothing in this repository sets them, and
+editing `recomplauncher.json` doesn't change them. On 2026-12-13 the entry (`mm8recomp`) had
+`tag` v0.1.4, `systems` `["windows"]` and `assets` `{"windows": "Mega-Man-8-Recomp-Windows-x64.exe"}`,
+with no Linux pattern: with no Linux pattern, and Linux not in `systems`, the launcher goes by the
+files that name Linux, and finds the tarball. If the entry ever gets one, it has to be
+`Mega-Man-8-Recomp-v*-Linux-x64.tar.gz`: this format, not `.zip` or `.tar.xz`. A change of format
+here (say to `.tar.xz`) comes after the catalog's pattern is changed to match, never before.
+
+`launcher/release_check.py` checks all of this. `package.py` runs it on every folder it makes, and CI
+on the Linux build: exactly one file for each system by each way the launcher may pick, the right
+ending, archives that open, the programs `start` and `prepare` name present and of their system's
+kind (the Linux one executable), and `SHA256SUMS` matching. It carries a port of RecompLauncher's
+rules at a pinned commit, and `--self-test` runs them on known cases (a Linux `.tar.xz` fails a stale
+`*-Linux-x64.zip` pattern while the Windows zip still passes). `--live` reads the live entry and
+compares it with the latest release (or a folder you give it); CI reports that in a job of its own
+that never fails the build. By hand: download `https://recomplauncher.com/pc-catalog.json`, find
+the entry whose `repo` is `desmou/MM8Recomp`, and read its `tag`, `linux_tag`, `systems` and `assets`.
 
 Starting the program with the path of a disc image (or dropping the image on it) opens the window
 and sets the game up from that disc.
@@ -151,6 +221,18 @@ Neither shows a window. `MM8_DATA` names another folder than `Data` for a test, 
 `MM8_TOOL_CACHE` another place for the tools.
 
 ## Not there yet
+
+On Linux:
+
+- Nobody has played with the Linux launcher yet. On Ubuntu 22.04 under WSL it drew its pages, downloaded
+  and unpacked the tools (with Python, as that system has no unzip) and set the game up from the US
+  Saturn disc, and the game ran its opening movie with no window; its window, the file chooser, a dropped
+  disc, Install and playing with a gamepad have not been tried.
+- Letters the Inter typeface lacks (Japanese, say) in a disc's path are drawn as boxes, though the path
+  works.
+- No update check of its own.
+
+On Windows:
 
 - A `.chd` image is refused by the setup's disc check, though the game itself reads one.
 - The game program is not a Unicode program, so Windows gives it its paths in the PC's code page for

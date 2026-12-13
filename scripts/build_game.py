@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Build Mega Man 8 from the player's own disc image on x64 Windows, with no window and no questions.
+"""Build Mega Man 8 from the player's own disc image on x64 Windows or Linux, with no window and no questions.
 
-This is the worker of a player's first setup: scripts/prepare_windows.ps1 puts the build tools on PATH
-and runs it, and a launcher (or RecompLauncher's `prepare` step) runs that. It does what
+This is the worker of a player's first setup: scripts/prepare_windows.ps1 (on Windows) or
+scripts/prepare_linux.sh (on Linux) puts the build tools on PATH and runs it, and a launcher (or
+RecompLauncher's `prepare` step) runs that. It does what
 `tools/dev.py prepare` does for a developer, with everything it makes kept out of the source tree:
 
     <build-root>/<product number>/work/     the block database and the translated C++
-    <build-root>/<product number>/native/   the build; native/megaman8.exe is the game
+    <build-root>/<product number>/native/   the build; native/megaman8.exe (on Linux, native/megaman8) is the game
     <build-root>/<product number>/ready     written last: the game is built and has been started once
 
 Steps: check the disc's header, build the program (the game's code runs in an interpreter at first),
@@ -39,7 +40,7 @@ from dev import GAME, GEN_REGIONS, LINK, RECORDINGS  # noqa: E402  (the same ste
 
 # What a build depends on besides the disc: with any of it changed, a finished build is made again
 SOURCES = ("VERSION", "satrecomp/COMMIT", f"games/{GAME}/game.cfg", f"games/{GAME}/src", f"games/{GAME}/movies",
-           "tools/dev.py", "scripts/build_windows.py")
+           "tools/dev.py", "scripts/build_game.py")
 SYNC = bytes([0x00] + [0xFF] * 10 + [0x00])  # (how a raw 2352-byte sector starts)
 SMOKE_FRAMES = 600
 
@@ -93,7 +94,10 @@ def data_track(image):
 
 def reaches_programs(path):
     """Whether a program that is not a Unicode program gets this path as it is. The game is such a program: Windows
-    hands it its arguments in this PC's code page, and a letter that code page lacks does not arrive."""
+    hands it its arguments in this PC's code page, and a letter that code page lacks does not arrive. (On Linux a
+    path is bytes, and arrives as it is.)"""
+    if os.name != "nt":
+        return True
     try:
         str(path).encode("mbcs")
     except UnicodeEncodeError:
@@ -104,7 +108,7 @@ def reaches_programs(path):
 def for_game(image):
     """The disc image's path as the game can be given it: as it is, or by its folder's short name where the path has
     letters this PC's code page lacks and the drive keeps short names. None if neither will do."""
-    if reaches_programs(image):
+    if os.name != "nt" or reaches_programs(image):
         return image
     import ctypes  # (Windows only, and only here)
 
@@ -159,6 +163,19 @@ def source_id():
 
 @contextmanager
 def exclusive(path):
+    busy = "Another setup is using this build folder. Wait for it to finish."
+    if os.name != "nt":
+        import fcntl
+        with path.open("a+b") as lock:
+            try:
+                fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError as exc:
+                raise ValueError(busy) from exc
+            try:
+                yield
+            finally:
+                fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+        return
     import msvcrt
     with path.open("a+b") as lock:
         if not lock.tell():
@@ -168,7 +185,7 @@ def exclusive(path):
         try:
             msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
         except OSError as exc:
-            raise ValueError("Another setup is using this build folder. Wait for it to finish.") from exc
+            raise ValueError(busy) from exc
         try:
             yield
         finally:
@@ -215,19 +232,22 @@ def main():
             elif line:
                 say(line)
         if tool.wait() != 0:
-            raise ValueError(f"{Path(str(command[0])).name} stopped with code {tool.returncode}. If this folder's path is long, "
-                             "set the game up in a folder nearer the drive's root.")
+            hint = " If this folder's path is long, set the game up in a folder nearer the drive's root." if os.name == "nt" else ""
+            raise ValueError(f"{Path(str(command[0])).name} stopped with code {tool.returncode}.{hint}")
 
     try:
-        if os.name != "nt" or platform.machine().lower() not in {"amd64", "x86_64"} or sys.maxsize <= 2**32:
-            raise ValueError("This setup is for 64-bit x64 Windows.")
+        windows = os.name == "nt"
+        if (not windows and not sys.platform.startswith("linux")) or platform.machine().lower() not in {"amd64", "x86_64"} \
+                or sys.maxsize <= 2**32:
+            raise ValueError("This setup is for 64-bit x64 Windows or Linux.")
+        prepare = "scripts\\prepare_windows.ps1" if windows else "scripts/prepare_linux.sh"
         if sys.version_info < (3, 11):
-            raise ValueError("Python 3.11 or newer is needed (scripts\\prepare_windows.ps1 brings its own).")
+            raise ValueError(f"Python 3.11 or newer is needed ({prepare} brings its own).")
         if args.jobs < 1:
             raise ValueError("--jobs must be positive")
         for tool in ("cmake", "ninja", "clang++"):
             if not shutil.which(tool):
-                raise ValueError(f"{tool} is not on PATH. Start the setup through scripts\\prepare_windows.ps1, which brings the build tools.")
+                raise ValueError(f"{tool} is not on PATH. Start the setup through {prepare}, which brings the build tools.")
         os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
         os.environ["PYTHONUTF8"] = "1"
         os.environ.setdefault("CMAKE_BUILD_PARALLEL_LEVEL", str(args.jobs))
@@ -252,7 +272,7 @@ def main():
         region.mkdir(parents=True, exist_ok=True)
         work, native = region / "work", region / "native"
         gen, blocks = work / "gen", work / "blocks.txt"
-        exe = native / f"{GAME}.exe"
+        exe = native / (f"{GAME}.exe" if windows else GAME)
         with exclusive(region / "build.lock"):
             marker, stamp = region / "ready", region / "verified-input.json"
             # (the build is the same for every copy of this release of the disc, wherever the copy is kept)
@@ -286,7 +306,7 @@ def main():
             def build(label, low, high):
                 run(["cmake", "-S", toolkit, "-B", native, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", f"-DGAME={GAME}",
                      f"-DGAME_DIR={(ROOT / 'games' / GAME).as_posix()}", f"-DWORK_DIR={work.as_posix()}",
-                     "-DSATRECOMP_REFERENCE=OFF", *LINK])
+                     "-DSATRECOMP_REFERENCE=OFF", "-DCMAKE_CXX_SCAN_FOR_MODULES=OFF", *LINK])  # (no modules; Linux's pack has no scanner)
                 run(["ninja", "-C", native, "-j", str(args.jobs), GAME], label, low, high)
                 if not exe.is_file():
                     raise ValueError("The build left no program.")
@@ -324,10 +344,10 @@ def main():
             say(f"The game: {exe}")
             return 0
     except WrongInput as error:
-        say(f"wrong-input game {error}" if args.managed else f"Windows setup: {error}")
+        say(f"wrong-input game {error}" if args.managed else f"Setup: {error}")
         return 2
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
-        say(f"Windows setup: {error}")
+        say(f"Setup: {error}")
         return 1
 
 

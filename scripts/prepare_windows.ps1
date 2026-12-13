@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # First-run worker for Windows: makes sure the build tools are on this machine, puts them on PATH and
-# runs build_windows.py with their Python. Arguments are passed on to build_windows.py as they are.
+# runs build_game.py with their Python. Arguments are passed on to build_game.py as they are.
 #
 # The tools are one pinned pack, cmake-clang-v1 of retcomm-toolchains (clang, CMake, Ninja, Python, SDL 3
 # and zlib; about 200 MB to download, 800 MB unpacked). It is looked for, in this order:
@@ -151,9 +151,9 @@ try {
     Remove-Item Env:PYTHONHOME, Env:PYTHONPATH -ErrorAction SilentlyContinue
     $env:PYTHONNOUSERSITE = '1'
 
-    & (Join-Path $tools 'python\python.exe') -I -X utf8 -B -u (Join-Path $PSScriptRoot 'build_windows.py') @args
+    & (Join-Path $tools 'python\python.exe') -I -X utf8 -B -u (Join-Path $PSScriptRoot 'build_game.py') @args
     $result = $LASTEXITCODE
 } catch {
-    Say ("Windows setup: " + $_.Exception.Message)
+    Say ("Setup: " + $_.Exception.Message)
 }
 exit $result

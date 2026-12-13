@@ -15,7 +15,8 @@ image is part of the port.
 > **An early preview, built on your own computer.** The game starts, its movies, title and menus
 > run, and the opening stage and the first four robot masters' stages have been played, to a boss
 > beaten and its weapon got. The other stages have only been seen at their starts, in runs with no
-> window. Widescreen is experimental. No game is downloaded: on Windows,
+> window. Widescreen is experimental. No game is downloaded: on Windows (and on Linux from v0.1.5,
+> planned),
 > [the launcher](https://github.com/desmou/MM8Recomp/releases/latest) builds the port on your own
 > computer from this source and your own disc; elsewhere you build it yourself
 > ([Playing](#playing)). See [Status](#status) for what is wrong
@@ -109,11 +110,15 @@ toolkit's checks, and both programs started with nothing but Windows on the sear
 MSYS2's GCC, and on Linux and macOS, only the building is tried, by this repository's CI, which has
 no disc. Nobody has played there yet.
 
-On Windows there is also a launcher of the kind Command Mission Recomp has: one program that does
-the build for a player, in a window, from nothing but their disc. Download
-**Mega-Man-8-Recomp-Windows-x64.exe** from the
-[latest release](https://github.com/desmou/MM8Recomp/releases/latest), open it and click
-**Choose disc…**; [docs/LAUNCHER.md](docs/LAUNCHER.md) says what it does and how it is built.
+On Windows there is also a launcher of the kind Command Mission Recomp has: one program
+that does the build for a player, in a window, from nothing but their disc. From the
+[latest release](https://github.com/desmou/MM8Recomp/releases/latest), download
+**Mega-Man-8-Recomp-Windows-x64.exe**. A Linux launcher is planned for v0.1.5 and not released yet:
+it will be **Mega-Man-8-Recomp-v&lt;version&gt;-Linux-x64.tar.gz**, to unpack (any distribution with
+glibc 2.35 or newer, SteamOS included). Open it and click **Choose disc…**; [docs/LAUNCHER.md](docs/LAUNCHER.md) says
+what it does and how it is built. The Linux launcher is new: it has set the game up from a disc on
+Ubuntu 22.04 (under WSL), and the game it built ran its opening with no window, but nobody has played
+with it on Linux yet.
 
 ### Controls
 
@@ -221,8 +226,8 @@ have not been offered.
 | `satrecomp/` | A copy of the toolkit, made by its `tools/sync-toolkit.sh`. Never changed here: changes go to a clone of the toolkit's repository and are copied in. `satrecomp/COMMIT` says which commit it is: at present satrecomp `0a17107` and four commits on top of it (vertical cell scroll, widescreen without a 3D floor, and two for smooth motion) that are not in satrecomp's repository yet. |
 | `docs/` | How widescreen, smooth motion, the PlayStation movies and the Japanese voices work, and what has been seen of each; what the player's other discs give |
 | `tools/dev.py` | The build steps for a system without make, `prepare` for a fresh tree, and `launcher` |
-| `scripts/` | A player's setup on Windows, with no window and no questions: `prepare_windows.cmd` finds or fetches the build tools and `build_windows.py` builds the game from a disc image |
-| `launcher/` | The Windows launcher, which carries the sources and runs that setup, and `package.py`, which builds it ([docs/LAUNCHER.md](docs/LAUNCHER.md)) |
+| `scripts/` | A player's setup, with no window and no questions: `prepare_windows.cmd` (Windows) and `prepare_linux.sh` (Linux) find or fetch the build tools, and `build_game.py` builds the game from a disc image |
+| `launcher/` | The Windows and Linux launchers, which carry the sources and run that setup, and `package.py`, which builds them ([docs/LAUNCHER.md](docs/LAUNCHER.md)) |
 | `tools/audit.sh` | Checks that nothing from the game, and no personal path, is among the tracked files; CI runs it |
 
 ## License
