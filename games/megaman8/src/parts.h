@@ -13,6 +13,7 @@ void RegisterWidescreen(); // widescreen.cpp
 void RegisterMovies();     // movies.cpp
 void RegisterMotion();     // motion.cpp
 void RegisterVoices();     // voices.cpp
+void RegisterRumble();     // rumble.cpp
 
 // The player's other discs of the game, beside the Saturn disc it runs from (discs.cpp): each told by what it is,
 // not by where it was named

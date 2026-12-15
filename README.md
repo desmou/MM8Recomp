@@ -36,6 +36,9 @@ Saturn.
 - **Smooth motion on a 120 Hz screen.** A picture in between each two of the game's 60 a second,
   made from what the port knows has moved and not guessed from the pictures:
   [docs/SMOOTH_MOTION.md](docs/SMOOTH_MOTION.md).
+- **Rumble.** The Saturn's pad had no motor, so this is new: a gamepad that can rumble shakes when
+  Mega Man is hurt, harder when he loses a life, briefly when a boss is hit and long when one is
+  beaten. Rumble on the Controls page of the menu.
 - **High-quality movies and Japanese voices**, for a player who has other discs of the game too: add
   them, and say yes or no to each ([docs/OTHER_DISCS.md](docs/OTHER_DISCS.md)). A PlayStation disc's
   movies keep more of what moves fast ([docs/PSX_MOVIES.md](docs/PSX_MOVIES.md)); a Japanese disc, the
@@ -159,6 +162,7 @@ is from runs with no window, driven by the input recordings in `games/megaman8/m
 | PlayStation movies | Optional, for a player who also has a PlayStation disc: its movies are shown in place of the Saturn disc's, and keep more of what moves. Two of the five movies seen in the game: [docs/PSX_MOVIES.md](docs/PSX_MOVIES.md). |
 | Japanese voices | Optional, for a player who also has a Japanese disc: the spoken lines and the movies in Japanese. Seen in runs with no window in the opening, the opening stage's scenes and the second movie; not yet listened to by a person: [docs/JAPANESE_VOICES.md](docs/JAPANESE_VOICES.md). |
 | Smooth motion | Optional, for a 120 Hz screen: a picture in between each two of the game's 60 a second, with the backgrounds and the sprites part of the way, and what moves at a steady speed going the same distance in every picture. Measured in pictures written to files and in the timing of a real window. By eye, the first version was found better than without; the even steps and the shorter wait came after and have only been measured: [docs/SMOOTH_MOTION.md](docs/SMOOTH_MOTION.md). |
+| Rumble | Optional (on in the Enhanced preset). Read from Mega Man's and the boss's life once a frame. Each moment checked in runs with no window at the opening stage's boss; felt on a real gamepad in that fight and found right. |
 
 Not played by hand yet: the second four robot masters' stages, the middle stage and the tower.
 The game writes its save file and the toolkit's save states load (both are how
@@ -213,6 +217,9 @@ Added to the toolkit for this game, and not in satrecomp's own repository yet:
   the extra pictures in time with the screen. One of the toolkit's shaders changed for it; its
   compiled form was made again with glslang and SPIRV-Cross built from their public source.
 
+- Rumble (2026-12-14): a game's sources can ask for a player's gamepad to shake, the port offers it
+  as a feature, and the window passes it to the gamepad.
+
 A pull request for vertical cell scroll is open at satrecomp
 ([#49](https://github.com/tmcleroy/satrecomp/pull/49)). The widescreen and smooth motion changes
 have not been offered.
@@ -222,7 +229,7 @@ have not been offered.
 | Path | What |
 | --- | --- |
 | `games/megaman8/` | `game.cfg` (the disc this is made from), `movies/` (input recordings for the checks) and `src/` (what has been found out about the game's code, the widescreen, the PlayStation movies, and the sprites' names for smooth motion) |
-| `satrecomp/` | A copy of the toolkit, made by its `tools/sync-toolkit.sh`. Never changed here: changes go to a clone of the toolkit's repository and are copied in. `satrecomp/COMMIT` says which commit it is: at present satrecomp `0a17107` and four commits on top of it (vertical cell scroll, widescreen without a 3D floor, and two for smooth motion) that are not in satrecomp's repository yet. |
+| `satrecomp/` | A copy of the toolkit, made by its `tools/sync-toolkit.sh`. Never changed here: changes go to a clone of the toolkit's repository and are copied in. `satrecomp/COMMIT` says which commit it is: at present satrecomp `0a17107` with commits on top of it for this project that are not in satrecomp's repository (THIRD_PARTY_NOTICES.md lists them). |
 | `docs/` | How widescreen, smooth motion, the PlayStation movies and the Japanese voices work, and what has been seen of each; what the player's other discs give |
 | `tools/dev.py` | The build steps for a system without make, `prepare` for a fresh tree, and `launcher` |
 | `scripts/` | A player's setup, with no window and no questions: `prepare_windows.cmd` (Windows) and `prepare_linux.sh` (Linux) find or fetch the build tools, and `build_game.py` builds the game from a disc image |

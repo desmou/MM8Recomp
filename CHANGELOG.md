@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Rumble: a gamepad that can rumble shakes when Mega Man is hurt (more for a harder hit), hard when he
+  loses a life, briefly when a boss is hit, and long when one is beaten. Read from the player's and the
+  boss's life once a frame (`games/megaman8/src/rumble.cpp`), only while the life gauge is shown, and
+  not taken for a hit when a save state is loaded. Rumble on the Controls page, on in the Enhanced
+  preset. The toolkit copy has what it needs: `Rumble()` for a game's sources, the feature, and the
+  window giving it to each player's gamepad (`SATRECOMP_RUMBLE_LOG=1` prints each ask).
+
 ## 0.1.5
 
 - A launcher for Linux: `Mega-Man-8-Recomp-v0.1.5-Linux-x64.tar.gz` holds one program that does what

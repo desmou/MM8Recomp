@@ -13,7 +13,8 @@ project from 2026-12-10, all under the same license:
   building with GCC);
 - colour calculation between the VDP2's layers;
 - a VSync setting on the launcher;
-- a filter on the data sectors the CD drive reads, for the Japanese voices.
+- a filter on the data sectors the CD drive reads, for the Japanese voices;
+- rumble that a game's sources ask for, passed to the gamepad.
 
 This repository's history shows the files each one changes: `git log -- satrecomp`.
 

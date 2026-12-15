@@ -10,6 +10,7 @@ void RegisterGame() {
     mm8::RegisterMovies();
     mm8::RegisterMotion();
     mm8::RegisterVoices();
+    mm8::RegisterRumble(); // (after RegisterWidescreen: it runs that one's Game::frame too)
 }
 
 } // namespace satrecomp
