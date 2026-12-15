@@ -189,12 +189,13 @@ repository), unless the game's entry in its catalog has a pattern for that syste
 A pattern that matches nothing in a release means "no build for this system here", and the launcher
 falls back to an older release or says there is none, however current the release looks. These
 patterns live in the catalog on recomplauncher.com. Nothing in this repository sets them, and
-editing `recomplauncher.json` doesn't change them. On 2026-12-13 the entry (`mm8recomp`) had
-`tag` v0.1.4, `systems` `["windows"]` and `assets` `{"windows": "Mega-Man-8-Recomp-Windows-x64.exe"}`,
-with no Linux pattern: with no Linux pattern, and Linux not in `systems`, the launcher goes by the
-files that name Linux, and finds the tarball. If the entry ever gets one, it has to be
-`Mega-Man-8-Recomp-v*-Linux-x64.tar.gz`: this format, not `.zip` or `.tar.xz`. A change of format
-here (say to `.tar.xz`) comes after the catalog's pattern is changed to match, never before.
+editing `recomplauncher.json` doesn't change them. On 2026-12-15 the entry (`mm8recomp`) had
+`tag` v0.1.5, `systems` `["windows", "linux"]` and `assets`
+`{"windows": "Mega-Man-8-Recomp-Windows-x64.exe", "linux": "Mega-Man-8-Recomp-*-Linux-x64.tar.gz"}`
+(until 2026-12-13 it listed Windows alone, with no Linux pattern). The Linux pattern matches the
+tarball, `Mega-Man-8-Recomp-v<version>-Linux-x64.tar.gz`, and nothing else in a release: keep this
+format, not `.zip` or `.tar.xz`. A change of format here (say to `.tar.xz`) comes after the
+catalog's pattern is changed to match, never before.
 
 `launcher/release_check.py` checks all of this. `package.py` runs it on every folder it makes, and CI
 on the Linux build: exactly one file for each system by each way the launcher may pick, the right

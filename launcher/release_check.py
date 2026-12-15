@@ -48,8 +48,9 @@ TARGETS = (("windows", "x64"), ("linux", "x64"))  # (what this project releases;
 
 # RecompLauncher's catalog patterns for this game (`assets` in its entry of pc-catalog.json), as last seen by --live:
 # None is no pattern (the launcher guesses from the file names). These are the launcher's, kept on its site.
-SELECTORS = {"windows": WINDOWS_EXE, "linux": None}
-SEEN = "2026-12-13: tag v0.1.4, systems [windows], assets {windows: Mega-Man-8-Recomp-Windows-x64.exe}"
+SELECTORS = {"windows": WINDOWS_EXE, "linux": "Mega-Man-8-Recomp-*-Linux-x64.tar.gz"}
+SEEN = ("2026-12-15: tag v0.1.5, systems [windows, linux], assets {windows: Mega-Man-8-Recomp-Windows-x64.exe, "
+        "linux: Mega-Man-8-Recomp-*-Linux-x64.tar.gz}")
 # The Linux pattern to ask for once a release has a Linux file: this format and no other.
 PROPOSED = {"linux": "Mega-Man-8-Recomp-v*-Linux-x64.tar.gz"}
 

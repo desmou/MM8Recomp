@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Rumble for more moments, with lengths matched to the other Mega Man recomps: a light rumble (0.1 s)
+  when a fully charged shot is fired, a tap of the small motor when a shot destroys an enemy (one at
+  most every 100 ms, so a room cleared at once doesn't buzz), and a tap when a shot hits a boss. A boss
+  beaten is now 1.2 s, a life lost 0.6 s, and a hit 0.15 to 0.25 s by the damage. The two new moments
+  are caught where the game's code meets them (`mm8.h`: DamageObject, which says when a shot destroys
+  what it hit, and PlaySound, called by the full-charged shot's own code), not from its memory.
+- `launcher/release_check.py` records RecompLauncher's catalog as it now is: Linux listed, with the
+  pattern `Mega-Man-8-Recomp-*-Linux-x64.tar.gz`, which picks the tarball.
+
 ## 0.1.6
 
 - Rumble: a gamepad that can rumble shakes when Mega Man is hurt (more for a harder hit), hard when he

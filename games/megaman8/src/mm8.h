@@ -256,6 +256,31 @@ constexpr uint32_t kHitPlayer = 0x06015700;
 constexpr uint32_t kHitPlayerSize = 0xAC;
 constexpr uint64_t kHitPlayerHash = 0xF1E7DFB6F058FC75ull;
 
+// DamageObject(r4: an object, r5: the weapon) -> r0: what a shot did to it. The object's kind (+0x44) and the
+// weapon pick a byte from the table at 0x00296A08: 0x80 nothing (r0 0), 0x82 r0 1, 0x81 r0 3 (with a flash,
+// 0x0601454C r5 7); else that much is taken from its life (+0x47, as the player's), with the hit's sound and flash
+// (0x0601454C r5 8: sound effect 8), and r0 is 2 while life is left and 4 when it is gone (the object is
+// destroyed). Its one caller in 2NDREAD.PRG loads it from 0x0020F29C.
+constexpr uint32_t kDamageObject = 0x060157C0;
+constexpr uint32_t kDamageObjectSize = 0x80;
+constexpr uint64_t kDamageObjectHash = 0xF14F9005CDA5E5BEull;
+constexpr uint32_t kObjectDestroyed = 4;
+
+// --- Sound effects ----------------------------------------------------------------------------------------------
+//
+// PlaySound(r4: the effect) puts a request in the queue at 0x06073244 (EnqueueSound 0x0600BEB6, kind 0) and
+// sends the queue to the sound driver at once (0x0600BC8C: a sequence start, 0x0601713C, for each). A second
+// entry at 0x0600C3A0 takes a volume in r5 as well (the objects' sounds: an enemy hit, 8, comes that way);
+// 0x0600C3BA stops one. Effects found: 0x18 a shot, 0x19 the buster charging, 0x1A its full charge (stopped
+// on release), 0x1B the half-charged shot, 0x1C the full one (or 0x3D or 0x3E, picked at random by the shot:
+// 0x06014166), 0x01 a jump (or 0x3C), 0x02 landing.
+constexpr uint32_t kPlaySound = 0x0600C358;
+constexpr uint32_t kPlaySoundSize = 0x14;
+constexpr uint64_t kPlaySoundHash = 0x97BED3575E241DACull;
+// Where the full-charged shot asks for its sound: PlaySound's return address is one of these
+constexpr uint32_t kFullShotSound = 0x0025A7AC;  // (0x1C)
+constexpr uint32_t kFullShotSound2 = 0x0025A7BE; // (0x3D or 0x3E)
+
 // QueuePolygon(r4: a polygon): adds a four-cornered shape of one colour to the frame's sprites. A polygon is 0x18
 // bytes: its red, green and blue in bytes 4 to 6, and from +8 its four corners, x then y, a word each, by the
 // 4:3 picture's dots. Its first instruction saves r14.

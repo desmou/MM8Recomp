@@ -47,7 +47,7 @@
     "program": ["Mega-Man-8-Recomp-Windows-x64.exe", "Mega-Man-8-Recomp-Linux-x64"],
     "args": ["--prepare-content", "--game={input:game}"],
     "label": "Download build tools and build the game from your disc",
-    "done": ["{data}/Installations/dacfb96fbb698bd1/T-1216H/ready"]
+    "done": ["{data}/Installations/bf494ccb81b9eaed/T-1216H/ready"]
   },
   "saves": ["{data}/saves", "{data}/settings.ini"],
   "folders": {
