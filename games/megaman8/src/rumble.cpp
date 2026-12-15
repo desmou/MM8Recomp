@@ -40,7 +40,7 @@ namespace {
 
     void Watch() {
         Seen now;
-        now.watching = satrecomp::FeatureOn("rumble") && !satrecomp::RunningAhead() && Byte(kStage + kStageLifeGauge) != 0;
+        now.watching = satrecomp::FeatureSetting("rumble") == 0 && !satrecomp::RunningAhead() && Byte(kStage + kStageLifeGauge) != 0;
         now.state = Byte(kPlayer + kPlayerState);
         now.life = Byte(kPlayer + kLife);
         now.boss = satrecomp::Ram32(kStage + kStageBoss);
@@ -89,7 +89,7 @@ namespace {
 void RegisterRumble() {
     satrecomp::Game &game = satrecomp::TheGame();
     game.rumble = "The gamepad shakes when Mega Man is hurt and harder when he loses a life, briefly when a boss is hit, and "
-                  "long when one is beaten. The Saturn's pad had no motor: this is added. For a gamepad that can rumble.";
+                  "long when one is beaten. The Saturn's pad had no motor: this is added. For a gamepad that can rumble; on until turned off here.";
     g_frameBefore = game.frame;
     game.frame = AfterFrame;
 }

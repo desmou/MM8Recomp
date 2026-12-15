@@ -38,7 +38,7 @@ Saturn.
   [docs/SMOOTH_MOTION.md](docs/SMOOTH_MOTION.md).
 - **Rumble.** The Saturn's pad had no motor, so this is new: a gamepad that can rumble shakes when
   Mega Man is hurt, harder when he loses a life, briefly when a boss is hit and long when one is
-  beaten. Rumble on the Controls page of the menu.
+  beaten. On by default; Rumble on the Controls page of the menu turns it off.
 - **High-quality movies and Japanese voices**, for a player who has other discs of the game too: add
   them, and say yes or no to each ([docs/OTHER_DISCS.md](docs/OTHER_DISCS.md)). A PlayStation disc's
   movies keep more of what moves fast ([docs/PSX_MOVIES.md](docs/PSX_MOVIES.md)); a Japanese disc, the
@@ -162,7 +162,7 @@ is from runs with no window, driven by the input recordings in `games/megaman8/m
 | PlayStation movies | Optional, for a player who also has a PlayStation disc: its movies are shown in place of the Saturn disc's, and keep more of what moves. Two of the five movies seen in the game: [docs/PSX_MOVIES.md](docs/PSX_MOVIES.md). |
 | Japanese voices | Optional, for a player who also has a Japanese disc: the spoken lines and the movies in Japanese. Seen in runs with no window in the opening, the opening stage's scenes and the second movie; not yet listened to by a person: [docs/JAPANESE_VOICES.md](docs/JAPANESE_VOICES.md). |
 | Smooth motion | Optional, for a 120 Hz screen: a picture in between each two of the game's 60 a second, with the backgrounds and the sprites part of the way, and what moves at a steady speed going the same distance in every picture. Measured in pictures written to files and in the timing of a real window. By eye, the first version was found better than without; the even steps and the shorter wait came after and have only been measured: [docs/SMOOTH_MOTION.md](docs/SMOOTH_MOTION.md). |
-| Rumble | Optional (on in the Enhanced preset). Read from Mega Man's and the boss's life once a frame. Each moment checked in runs with no window at the opening stage's boss; felt on a real gamepad in that fight and found right. |
+| Rumble | On by default, and can be turned off. Read from Mega Man's and the boss's life once a frame. Each moment checked in runs with no window at the opening stage's boss; felt on a real gamepad in that fight and found right. |
 
 Not played by hand yet: the second four robot masters' stages, the middle stage and the tower.
 The game writes its save file and the toolkit's save states load (both are how
