@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.7
 
 - Rumble for more moments, with lengths matched to the other Mega Man recomps: a light rumble (0.1 s)
   when a fully charged shot is fired, a tap of the small motor when a shot destroys an enemy (one at
