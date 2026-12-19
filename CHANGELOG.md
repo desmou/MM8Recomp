@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8
 
 - The setup no longer leaves the build in the launcher's folder: it builds in a folder of its own
   (on Windows `mm8-<8 digits>` in the temporary folder, on Linux `T-1216H/build/`), deletes that when
