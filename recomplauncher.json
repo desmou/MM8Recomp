@@ -79,6 +79,17 @@
       ]
     },
     {
+      "id": "tengu",
+      "label": "Tengu Man's stage music",
+      "group": "Sound",
+      "help": "Needs a PlayStation disc: its tune for Tengu Man's stage, which is not the Saturn's. The same setting as the Sound page of the game's menu.",
+      "in": "args",
+      "choices": [
+        {"label": "PlayStation", "args": ["--tengu-music=playstation"]},
+        {"label": "Saturn", "args": ["--tengu-music=saturn"]}
+      ]
+    },
+    {
       "id": "window",
       "label": "Window mode",
       "group": "Display",

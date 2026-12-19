@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Tengu Man's stage music, the PlayStation's: with a PlayStation disc of the game (the American or the
+  Japanese one), Tengu Man's stage plays the PlayStation's tune for it, which is a different tune from the
+  Saturn's. "Tengu Man's stage music" chooses PlayStation (at first) or Saturn: one setting, on the Sound
+  page of the game's menu, on both launchers' Options page and in RecompLauncher's settings
+  (`--tengu-music=playstation|saturn`). From the menu it changes during the stage too: the tune not chosen
+  goes on silently, so a change picks up where that tune is.
+  The tune is the disc's own instruments and score (`SOUND/PBGM05.PAC`), played as the PlayStation's
+  sound chip plays them (`games/megaman8/src/tengu_music.cpp`), and follows the game's commands for the
+  Saturn's: started, paused, stopped and its volume set with it, while the Saturn's plays at volume 0.
+  As loud as the Saturn's tune. (Issue #3.)
+- Toolkit: a game's sources can add sound of their own to the sound chip's (`Game::sound`).
+
 ## 0.1.8
 
 - The setup no longer leaves the build in the launcher's folder: it builds in a folder of its own

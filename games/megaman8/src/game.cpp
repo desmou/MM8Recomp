@@ -11,6 +11,7 @@ void RegisterGame() {
     mm8::RegisterMotion();
     mm8::RegisterVoices();
     mm8::RegisterRumble(); // (after RegisterWidescreen: it runs that one's Game::frame too)
+    mm8::RegisterTenguMusic();
 }
 
 } // namespace satrecomp

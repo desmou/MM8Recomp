@@ -109,10 +109,12 @@ installs](#which-file-recomplauncher-installs)).
 - **Home**: Choose disc…, Build game or Play, whichever is next, and how far a build is.
 - **Options**: widescreen (marked experimental: [WIDESCREEN.md](WIDESCREEN.md)), starting in full screen, smooth motion
   ([SMOOTH_MOTION.md](SMOOTH_MOTION.md)), and your other discs of the game: **Add disc…** for each (it is
-  recognised, and shown on its line), and two questions, **High-quality movies** and **Japanese voices**
-  ([OTHER_DISCS.md](OTHER_DISCS.md)). A question the discs cannot answer yes to is greyed out, and the line
-  under them says what it needs or leaves out. They are used the next time the game starts. The rest of
-  the game's options are in its own menu, which Esc opens while playing.
+  recognised, and shown on its line), two questions, **High-quality movies** and **Japanese voices**, and
+  **Tengu Man's stage music**, PlayStation or Saturn ([OTHER_DISCS.md](OTHER_DISCS.md)). A choice the discs
+  cannot give is greyed out, and the line under them says what it needs or leaves out. They are used the
+  next time the game starts. Tengu Man's stage music is the game's own setting, the one on its menu's
+  Sound page, so the page shows what the menu last chose, and a choice here is written to `settings.ini`.
+  The rest of the game's options are in its own menu, which Esc opens while playing.
 - **Controls**: what each Saturn button is on a keyboard and on a gamepad.
 - **Build**: Build again, Choose another disc…, the log, the Data folder, the Read me, and the
   launcher's updates: Check for updates, and Check for updates once a day (on at first).
@@ -152,7 +154,7 @@ downloading it again.
 --play [--game=DISC] [--fullscreen|--windowed] [--aspect=16:9|4:3]
        [--smooth-motion=menu|off|120|180|240] [--scaling=menu|sharp|whole|smooth]
        [--vsync=off|on] [--other-disc=DISC]... [--movies=playstation|saturn]
-       [--voices=japanese|english]
+       [--voices=japanese|english] [--tengu-music=playstation|saturn]
 ```
 
 `--install` installs the program for this Windows user (on Linux, for this user as Install does), with no
@@ -160,7 +162,8 @@ window, and prints where. The Linux program takes all of these but `--check-rele
 `--prepare-content` builds with no window and prints `progress <0..1> <text>` lines; a disc that is
 not the right one gets `wrong-input game <reason>` and exit code 2. `--play` starts the game and
 waits for it; `--scaling` and `--vsync` are for that start alone (the game's own settings are
-left as they are when they are not given). Each `--other-disc` is recognised as the Options page's
+left as they are when they are not given), and `--tengu-music` changes the game's own setting, as the
+Options page does. Each `--other-disc` is recognised as the Options page's
 Add disc… does it (an empty one is left out); given at all, they are the discs for that start, in place
 of the Options page's, and `--psx-disc=` and `--voice-disc=` of earlier versions count as such too. With `RECOMPLAUNCHER=1` or `RECOMPLAUNCHER_DATA` set, the folder RecompLauncher names
 takes the place of `Data`.
@@ -168,8 +171,8 @@ takes the place of `Data`.
 [`recomplauncher.json`](../recomplauncher.json), at the top of this repository, tells
 [RecompLauncher](https://recomplauncher.com) all of this: what to ask the player for (the Saturn
 disc, and on three lines of their own the other discs, any on any line), the setup step, how to start the game,
-where saves, settings and logs are, and the options it shows (the two questions, window, aspect ratio,
-smooth motion, scaling, VSync). Its `dumps` entry is Redump's record of the disc's data track (Track 1 of
+where saves, settings and logs are, and the options it shows (the two questions, Tengu Man's stage
+music, window, aspect ratio, smooth motion, scaling, VSync). Its `dumps` entry is Redump's record of the disc's data track (Track 1 of
 T-1216H, the Anniversary Collector's Edition), for RecompLauncher's verified badge.
 It reaches players only in the release zip and the Linux tarball, so all three files go in every release.
 Its `start` and `prepare` name both programs, and each system runs its own.

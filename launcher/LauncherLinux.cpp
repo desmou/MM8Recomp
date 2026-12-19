@@ -34,6 +34,7 @@
 #include "psx_movie.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
+#include <cctype>
 #include <cerrno>
 #include <csignal>
 #include <cstdio>
@@ -85,6 +86,7 @@ struct Tail {
 fs::path data, source, installations, root, region, logs, log_path, pending_disc;
 bool managed, previous, pretend_building, cancelled, quiet, standard_mode, choosing;
 Options options;
+int tengu_setting = -1; // Tengu Man's stage music as the game's settings.ini has it (-1: to be read)
 Tail latest;
 pid_t child = 0;
 int child_code = -1; // (its exit code once it has ended; -1 while it runs)
@@ -168,6 +170,72 @@ void write_setting(const fs::path& path, const std::string& text) {
     }
 }
 
+// The game's own settings.ini, where its menu keeps a feature as `name=N` under [features]: N's choice of the
+// feature's, 0 its first (as when the line is not there). Read and changed as the game does (recomp::Ini in
+// satrecomp/recomp-common/settings.cpp: every other line stays as it was).
+std::string trimmed(const std::string& text) {
+    const size_t a = text.find_first_not_of(" \t\r"), b = text.find_last_not_of(" \t\r");
+    return a == std::string::npos ? "" : text.substr(a, b - a + 1);
+}
+std::vector<std::string> game_settings() {
+    std::vector<std::string> lines;
+    std::ifstream file(data / "settings.ini", std::ios::binary);
+    for (std::string line; std::getline(file, line);) lines.push_back(line.ends_with('\r') ? line.substr(0, line.size() - 1) : line);
+    return lines;
+}
+bool section_line(const std::string& line, std::string& name) {
+    const std::string t = trimmed(line);
+    if (t.size() < 2 || t.front() != '[' || t.back() != ']') return false;
+    name = trimmed(t.substr(1, t.size() - 2));
+    return true;
+}
+bool feature_line(const std::string& line, const std::string& key, std::string* value = nullptr) {
+    const std::string t = trimmed(line);
+    const size_t equals = t.find('=');
+    if (t.empty() || t[0] == ';' || t[0] == '#' || equals == std::string::npos || trimmed(t.substr(0, equals)) != key) return false;
+    if (value) *value = trimmed(t.substr(equals + 1));
+    return true;
+}
+// The choice the file gives a feature of two choices: 0 or 1 (0 for none, or for one it has not)
+int game_feature(const std::string& key) {
+    std::string section, name, value;
+    for (const auto& line : game_settings()) {
+        if (section_line(line, name)) section = name;
+        else if (section == "features" && feature_line(line, key, &value)) break;
+    }
+    for (char& c : value) c = char(std::tolower(static_cast<unsigned char>(c)));
+    if (value.empty() || value == "0" || value == "off" || value == "false" || value == "no") return 0;
+    return std::max(std::atoi(value.c_str()), 1) == 1 ? 1 : 0;
+}
+void set_game_feature(const std::string& key, int value) {
+    auto lines = game_settings();
+    const std::string line = key + "=" + std::to_string(value);
+    std::string section, name;
+    size_t end = std::string::npos, found = std::string::npos; // (end: after the section's last line, for a new one)
+    for (size_t i = 0; i < lines.size() && found == std::string::npos; ++i) {
+        if (section_line(lines[i], name)) {
+            section = name;
+            if (section == "features" && end == std::string::npos) end = i + 1;
+        } else if (section == "features") {
+            if (feature_line(lines[i], key)) found = i;
+            end = i + 1;
+        }
+    }
+    if (found != std::string::npos) {
+        lines[found] = line;
+    } else {
+        if (end == std::string::npos) {
+            if (!lines.empty() && !lines.back().empty()) lines.emplace_back();
+            lines.emplace_back("[features]");
+            end = lines.size();
+        }
+        lines.insert(lines.begin() + std::ptrdiff_t(end), line);
+    }
+    std::string text;
+    for (const auto& l : lines) text += l + "\n";
+    write_setting(data / "settings.ini", text);
+}
+
 // What a disc image is: one of the kinds; -1 none of them. `saturn_usa`: it is the Saturn disc the game runs from.
 int identify(const fs::path& image, bool* saturn_usa = nullptr) {
     mm8::PsxDisc disc;
@@ -216,7 +284,7 @@ Offer offered(const Options& o) {
     f.movies = f.movies_fixed || (o.movies && f.can_movies);
     std::string movies, voices;
     if (!f.can_movies)
-        movies = "High-quality movies need a PlayStation disc.";
+        movies = "High-quality movies and Tengu Man's PlayStation tune need a PlayStation disc.";
     else if (f.movies_fixed)
         movies = "The Japanese movies come from your Japanese PlayStation disc, so they are always its own.";
     else if (f.movies && f.japanese && !japan)
@@ -466,6 +534,7 @@ std::vector<std::string> game(const Options& o) {
 int play(const std::vector<std::string>& args) {
     Options o = options;
     if (env("RECOMPLAUNCHER_MODE") == "bigpicture") o.fullscreen = true;
+    int tengu = -1; // Tengu Man's stage music: 0 the PlayStation's, 1 the Saturn's; -1 as it is
     bool discs_given = false;
     const auto other = [&](const std::string& image, bool japanese) {
         if (!discs_given)
@@ -496,8 +565,11 @@ int play(const std::vector<std::string>& args) {
         else if (arg == "--scaling=smooth") o.scaling = 2;
         else if (arg == "--vsync=off") o.vsync = 0;
         else if (arg == "--vsync=on") o.vsync = 1;
+        else if (arg == "--tengu-music=playstation" || arg == "--tengu-music=saturn") tengu = arg == "--tengu-music=saturn";
         else throw std::runtime_error("Unsupported Play option. Review your launch options.");
     }
+    // (the game's own setting, as its menu and the Options page keep it)
+    if (tengu >= 0) set_game_feature("tengu_music", tengu);
     start(game(o), false);
     return finish();
 }
@@ -696,15 +768,15 @@ void frame(SDL_Renderer* renderer, float width, float height) {
         bool changed = false;
         changed |= view::checkbox("Widescreen (16:9, experimental)", &options.widescreen, 376, 128, 245, idle);
         changed |= view::checkbox("Start in full screen", &options.fullscreen, 657, 128, 260, idle);
-        view::label("Smooth motion", 376, 176, 230, 32, false, false);
+        view::label("Smooth motion", 376, 168, 230, 32, false, false);
         static const char* const smooth_items[] = {"As set in the game's menu", "Off", "On, for a 120 Hz screen",
                                                    "On, for a 180 Hz screen", "On, for a 240 Hz screen"};
         int smooth = options.smooth + 1;
-        if (view::combo("##smooth", &smooth, smooth_items, 5, 615, 176, 323, 32, idle)) {
+        if (view::combo("##smooth", &smooth, smooth_items, 5, 615, 168, 323, 32, idle)) {
             options.smooth = smooth - 1;
             changed = true;
         }
-        view::label("Your other discs of the game, if you have them: add each, and it is recognised", 376, 222, 560, 22, false, false);
+        view::label("Your other discs of the game, if you have them: add each, and it is recognised", 376, 208, 560, 22, false, false);
         bool any = false;
         for (int k = 0; k < kinds; ++k) {
             any = any || !options.other[k].empty();
@@ -712,10 +784,10 @@ void frame(SDL_Renderer* renderer, float width, float height) {
                             (options.other[k].empty() ? std::string("not added")
                              : have(options, k)       ? options.other[k].string()
                                                       : options.other[k].string() + " (missing)"),
-                        376, 246 + 22 * k, 560, 22, true);
+                        376, 232 + 22 * k, 560, 22, true);
         }
-        if (view::button("Add disc…", 375, 316, 270, 34, Look::Plain, idle)) clicked([] { choose(choose_other); });
-        if (view::button("Remove the discs", 653, 316, 285, 34, Look::Plain, idle && any))
+        if (view::button("Add disc…", 375, 302, 270, 34, Look::Plain, idle)) clicked([] { choose(choose_other); });
+        if (view::button("Remove the discs", 653, 302, 285, 34, Look::Plain, idle && any))
             clicked([] {
                 for (auto& path : options.other) path.clear();
                 save_options();
@@ -723,18 +795,26 @@ void frame(SDL_Renderer* renderer, float width, float height) {
         const Offer offer = offered(options);
         bool movies = offer.movies, japanese = offer.japanese;
         // (always on with the Japanese PlayStation disc's movie sound: left as it is, the note says why)
-        if (view::checkbox("High-quality movies", &movies, 376, 360, 245, idle && offer.can_movies)) {
+        if (view::checkbox("High-quality movies", &movies, 376, 344, 245, idle && offer.can_movies)) {
             options.movies = movies;
             changed = true;
         }
-        if (view::checkbox("Japanese voices", &japanese, 657, 360, 260, idle && offer.can_japanese)) {
+        if (view::checkbox("Japanese voices", &japanese, 657, 344, 260, idle && offer.can_japanese)) {
             options.japanese = japanese;
             changed = true;
         }
-        view::label(offer.note, 376, 390, 560, 44);
-        view::label("These are used the next time the game starts. The rest of its options are in the game's own menu: press Esc "
-                    "while playing.",
-                    376, 438, 560, 44);
+        // (as settings.ini has it, read again after the game, whose menu changes it too)
+        if (tengu_setting < 0) tengu_setting = game_feature("tengu_music");
+        view::label("Tengu Man's stage music", 376, 378, 230, 32, false, false);
+        static const char* const tengu_items[] = {"PlayStation", "Saturn"};
+        int tengu = tengu_setting;
+        if (view::combo("##tengu", &tengu, tengu_items, 2, 615, 378, 323, 32, idle && offer.can_movies))
+            clicked([tengu] {
+                set_game_feature("tengu_music", tengu);
+                tengu_setting = tengu;
+            });
+        view::label(offer.note, 376, 414, 560, 44);
+        view::label("Used from the next start. The game's other options are in its menu: press Esc.", 376, 462, 560, 22);
         if (changed) clicked([] { save_options(); });
     } else if (page == Page::Controls) {
         view::label("While playing: Esc opens the menu, F11 switches full screen, F12 saves a picture, F5 and F9 save and load a "
@@ -803,6 +883,7 @@ void tick() {
     }
     const bool was_setup = preparing;
     const int code = finish();
+    tengu_setting = -1; // (the game's menu may have changed it)
     if (!quiet && window) SDL_RestoreWindow(window);
     if (was_setup) setup_ended(code);
     else if (code) message = "The game stopped with an error. Open log on the Build page shows what it said.";

@@ -14,7 +14,8 @@ project from 2026-12-10, all under the same license:
 - colour calculation between the VDP2's layers;
 - a VSync setting on the launcher;
 - a filter on the data sectors the CD drive reads, for the Japanese voices;
-- rumble that a game's sources ask for, passed to the gamepad.
+- rumble that a game's sources ask for, passed to the gamepad;
+- sound that a game's sources add to the sound chip's, for Tengu Man's PlayStation tune.
 
 This repository's history shows the files each one changes: `git log -- satrecomp`.
 
@@ -44,6 +45,10 @@ window with [Dear ImGui](https://github.com/ocornut/imgui) 1.92.9b (MIT license)
 (zlib license), zlib and GCC's libstdc++ (GPL with the GCC Runtime Library Exception) linked into it, from
 the Linux build-tool pack. Their licenses go beside it in the release's tarball, as
 `THIRD-PARTY-LICENSES.txt`.
+
+`games/megaman8/src/tengu_music.cpp` plays a PlayStation tune as that console's sound chip does, written from
+the [psx-spx](https://psx-spx.consoledev.net/soundprocessingunitspu/) documentation; its interpolation table
+is the chip's own, as that documentation lists it. No code from an emulator is used.
 
 No game data, disc image, BIOS or generated translated code is part of this repository, and no picture
 or sound recorded from the game. The files in `games/megaman8/movies/` are lists of button presses.

@@ -44,7 +44,9 @@ Saturn.
   them, and say yes or no to each ([docs/OTHER_DISCS.md](docs/OTHER_DISCS.md)). A PlayStation disc's
   movies keep more of what moves fast ([docs/PSX_MOVIES.md](docs/PSX_MOVIES.md)); a Japanese disc, the
   Saturn's or the PlayStation's, gives the spoken lines and the movies in Japanese, with the English
-  text (an undub: [docs/JAPANESE_VOICES.md](docs/JAPANESE_VOICES.md)).
+  text (an undub: [docs/JAPANESE_VOICES.md](docs/JAPANESE_VOICES.md)). A PlayStation disc also gives
+  Tengu Man's stage the PlayStation's tune for it, a different one from the Saturn's; the launcher's
+  Options page and the menu's Sound page switch between the two.
 - **What satrecomp gives every port:** a launcher, a menu in the game (Esc), keys and gamepads set
   up to your liking, run-ahead against input lag, save states, pause and speed
   ([satrecomp/docs/FEATURES.md](satrecomp/docs/FEATURES.md)).
@@ -162,6 +164,7 @@ is from runs with no window, driven by the input recordings in `games/megaman8/m
 | Widescreen | **Experimental**, optional. The title and the stages fill a 16:9 picture. Played by hand in the first four robot masters' stages, with faults found there; four are open: [docs/WIDESCREEN.md](docs/WIDESCREEN.md#known-issues). |
 | PlayStation movies | Optional, for a player who also has a PlayStation disc: its movies are shown in place of the Saturn disc's, and keep more of what moves. Two of the five movies seen in the game: [docs/PSX_MOVIES.md](docs/PSX_MOVIES.md). |
 | Japanese voices | Optional, for a player who also has a Japanese disc: the spoken lines and the movies in Japanese. Seen in runs with no window in the opening, the opening stage's scenes and the second movie; not yet listened to by a person: [docs/JAPANESE_VOICES.md](docs/JAPANESE_VOICES.md). |
+| Tengu Man's music | Optional, for a player who also has a PlayStation disc: its tune for Tengu Man's stage in place of the Saturn's, played from the disc's instruments and score. Checked in runs with no window (its notes and timing, its loudness against the Saturn's, a life lost, save states, run-ahead, a change of choice during the stage); not yet listened to by a person: [docs/OTHER_DISCS.md](docs/OTHER_DISCS.md#tengu-mans-stage-music). |
 | Smooth motion | Optional, for a 120 Hz screen: a picture in between each two of the game's 60 a second, with the backgrounds and the sprites part of the way, and what moves at a steady speed going the same distance in every picture. Measured in pictures written to files and in the timing of a real window. By eye, the first version was found better than without; the even steps and the shorter wait came after and have only been measured: [docs/SMOOTH_MOTION.md](docs/SMOOTH_MOTION.md). |
 | Rumble | On by default, and can be turned off. Hurt, a life lost, a boss hit and beaten: read from Mega Man's and the boss's life once a frame. A full charged shot and an enemy destroyed: caught in the game's code where they happen. Each moment checked in runs with no window in the opening stage and at its boss. The first four were felt on a real gamepad in that fight (v0.1.6); the lengths have since been matched to the other Mega Man recomps, and the charged shot and enemy taps are not yet felt. |
 
@@ -229,7 +232,7 @@ have not been offered.
 
 | Path | What |
 | --- | --- |
-| `games/megaman8/` | `game.cfg` (the disc this is made from), `movies/` (input recordings for the checks) and `src/` (what has been found out about the game's code, the widescreen, the PlayStation movies, and the sprites' names for smooth motion) |
+| `games/megaman8/` | `game.cfg` (the disc this is made from), `movies/` (input recordings for the checks) and `src/` (what has been found out about the game's code, the widescreen, the PlayStation movies, Tengu Man's PlayStation tune, and the sprites' names for smooth motion) |
 | `satrecomp/` | A copy of the toolkit, made by its `tools/sync-toolkit.sh`. Never changed here: changes go to a clone of the toolkit's repository and are copied in. `satrecomp/COMMIT` says which commit it is: at present satrecomp `0a17107` with commits on top of it for this project that are not in satrecomp's repository (THIRD_PARTY_NOTICES.md lists them). |
 | `docs/` | How widescreen, smooth motion, the PlayStation movies and the Japanese voices work, and what has been seen of each; what the player's other discs give |
 | `tools/dev.py` | The build steps for a system without make, `prepare` for a fresh tree, and `launcher` |

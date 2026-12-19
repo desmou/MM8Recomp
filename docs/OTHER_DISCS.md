@@ -1,4 +1,4 @@
-# Your other discs: high-quality movies and Japanese voices
+# Your other discs: high-quality movies, Japanese voices and Tengu Man's music
 
 Part of [Mega Man 8 Recomp](../README.md).
 
@@ -45,18 +45,34 @@ What the game does with the discs there are:
 A choice your discs cannot give is greyed out on the launcher's Options page, and a line under the
 two says what a choice needs or what it leaves out.
 
+## Tengu Man's stage music
+
+The Saturn and the PlayStation have different tunes for Tengu Man's stage. With either PlayStation
+disc added, the stage plays the PlayStation's. "Tengu Man's stage music" chooses PlayStation (at
+first) or Saturn, in three places that are one setting, kept in `settings.ini`: the Sound page of
+the game's menu, the launcher's Options page, and RecompLauncher's settings. From the menu it changes
+during the stage too: the tune not chosen goes on silently, so a change picks up where that tune is.
+
+The tune is the disc's own instruments and score (`SOUND/PBGM05.PAC`), played as the PlayStation's
+sound chip plays them (`games/megaman8/src/tengu_music.cpp`). It starts, pauses and stops when the
+game asks that of the Saturn's tune, and takes the volume the game gives it, while the Saturn's plays
+at volume 0. Two things come from the Saturn game's timing: the stage's music first starts under its
+NOW LOADING screen and starts again as the stage appears, and the PlayStation's tune begins with
+1.7 seconds of rest each time.
+
 ## Where to add them
 
 - **The Windows launcher**: Options, **Add disc…** for each ([LAUNCHER.md](LAUNCHER.md)). Its
-  `--play` takes them as `--other-disc=DISC`, and the questions as `--movies=playstation|saturn` and
-  `--voices=japanese|english`.
-- **RecompLauncher**: the game's page has a line for each disc and the two questions under "Movies
-  and voices". Any disc may go on any of the three lines.
+  `--play` takes them as `--other-disc=DISC`, the questions as `--movies=playstation|saturn` and
+  `--voices=japanese|english`, and Tengu Man's stage music as `--tengu-music=playstation|saturn`.
+- **RecompLauncher**: the game's page has a line for each disc, the two questions under "Movies
+  and voices", and Tengu Man's stage music under "Sound". Any disc may go on any of the three lines.
 - **Running the game yourself**: the environment variable `MM8_DISCS` (the paths, one to a line or
   between `|` signs), or the lines of a file `discs.txt` beside `settings.ini` or in the folder the game
   is started from (git ignores it). The questions are the menu's "PlayStation movies" (Display page)
   and "Japanese voices" (Sound page), or `--features movie_pictures=1,japanese_voices=1` to turn both
-  off. The names of earlier versions (`MM8_PSX_DISC`, `psx_disc.txt`, `MM8_VOICE_DISC`,
+  off; Tengu Man's is the menu's "Tengu Man's stage music" (Sound page), or `--features tengu_music=1`
+  for the Saturn's. The names of earlier versions (`MM8_PSX_DISC`, `psx_disc.txt`, `MM8_VOICE_DISC`,
   `voice_disc.txt`) still work.
 
 A disc is named by its `.cue`, the `.bin` of its first track, its `.mds` or `.mdf`, an `.iso`, or the

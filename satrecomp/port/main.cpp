@@ -261,6 +261,16 @@ std::string Port::ShaderPreset() const {
     return "";
 }
 
+// The game sources' own sound (Game::sound) added to one sample of the chip's that is heard
+static void MixGameSound(int16_t &l, int16_t &r) {
+    if (const auto sound = satrecomp::TheGame().sound) {
+        int32_t left = l, right = r;
+        sound(left, right);
+        l = static_cast<int16_t>(std::clamp<int32_t>(left, -32768, 32767));
+        r = static_cast<int16_t>(std::clamp<int32_t>(right, -32768, 32767));
+    }
+}
+
 static bool ReadFile(const std::string &path, std::vector<uint8_t> &out) {
     std::ifstream in(path, std::ios::binary);
     if (!in) {
@@ -513,6 +523,9 @@ bool Port::Init() {
                                     // (a running hash of the sound output, part of the state hash)
                                     p.audioHash = (p.audioHash ^ static_cast<uint16_t>(l)) * 0x100000001b3ull;
                                     p.audioHash = (p.audioHash ^ static_cast<uint16_t>(r)) * 0x100000001b3ull;
+                                    if (!satrecomp::RunningAhead()) {
+                                        MixGameSound(l, r);
+                                    }
                                     // (SATRECOMP_AUDIO_DUMP=path: every sample that goes out, 16-bit stereo, 44100 Hz)
                                     static FILE *dump = getenv("SATRECOMP_AUDIO_DUMP") ? fopen(getenv("SATRECOMP_AUDIO_DUMP"), "wb") : nullptr;
                                     if (dump) {
@@ -730,6 +743,7 @@ bool Port::Init() {
         // (a running hash of the sound output, part of the state hash)
         audioHash = (audioHash ^ static_cast<uint16_t>(l)) * 0x100000001b3ull;
         audioHash = (audioHash ^ static_cast<uint16_t>(r)) * 0x100000001b3ull;
+        MixGameSound(l, r);
         // (SATRECOMP_AUDIO_DUMP=path: every sample that goes out, 16-bit stereo, 44100 Hz)
         static FILE *dump = getenv("SATRECOMP_AUDIO_DUMP") ? fopen(getenv("SATRECOMP_AUDIO_DUMP"), "wb") : nullptr;
         if (dump) {

@@ -143,6 +143,11 @@ struct Game {
     bool wideExperimental = false;
     void (*frame)() = nullptr;                                     // after every frame the game ran
     void (*state)(Archive &ar) = nullptr;                          // the game sources' own state, for save states
+    // The game sources' own sound, added to each sample of the sound chip's that is heard (44,100 a second; none
+    // in frames run ahead): `left` and `right` come in as the chip's and go out with the sources' added, clipped
+    // to 16 bits afterwards. For music the sources play themselves (another version's, say). Not given: the
+    // chip's alone.
+    void (*sound)(int32_t &left, int32_t &right) = nullptr;
     // A training session is on (the game's own idea of one): the training aids (kFeatureTraining) work only
     // then. Not given: they work everywhere.
     bool (*inTraining)() = nullptr;
