@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- The setup no longer leaves the build in the launcher's folder: it builds in a folder of its own
+  (on Windows `mm8-<8 digits>` in the temporary folder, on Linux `T-1216H/build/`), deletes that when
+  it ends, and keeps only the game program in `Data/Installations`. Before, the build stayed there:
+  some 700 files and 80 MB, with paths 170 characters under the folder `Data` was in, so on Windows
+  a launcher in a folder more than about 90 characters deep could not build the game, and its folder
+  could not be copied to one. Now the deepest path in `Data` is about 135 characters (the build tools,
+  when the PC had none to share), or about 85 when it had.
+  (Issue #1.)
+
 ## 0.1.7
 
 - Rumble for more moments, with lengths matched to the other Mega Man recomps: a light rumble (0.1 s)

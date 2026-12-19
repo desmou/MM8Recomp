@@ -7,9 +7,13 @@ scripts/prepare_linux.sh (on Linux) puts the build tools on PATH and runs it, an
 RecompLauncher's `prepare` step) runs that. It does what
 `tools/dev.py prepare` does for a developer, with everything it makes kept out of the source tree:
 
-    <build-root>/<product number>/work/     the block database and the translated C++
-    <build-root>/<product number>/native/   the build; native/megaman8.exe (on Linux, native/megaman8) is the game
+    <build-root>/<product number>/native/   the game: native/megaman8.exe (on Linux, native/megaman8)
     <build-root>/<product number>/ready     written last: the game is built and has been started once
+
+The building itself (the block database, the translated C++, and CMake's and the compiler's files: several
+hundred files, about 80 MB, with paths some 120 characters deeper than the folder they are in) happens in a
+folder of its own (build_folder), which is deleted when the setup ends. Only the program is kept, so the
+player's folder can be wherever a path to it fits, and can be copied or moved as a whole.
 
 Steps: check the disc's header, build the program (the game's code runs in an interpreter at first),
 play the two input recordings with no window so that the code they reach is recorded, translate that
@@ -33,6 +37,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -146,6 +152,39 @@ def check_disc(image, cfg):
     if version != cfg["disc_version"]:
         raise WrongInput(f"That is {name} in another version ({version}) than the one this port is made from ({cfg['disc_version']}).")
     return product, version
+
+
+def build_folder(region):
+    """Where the game is built; the folder is deleted afterwards. On Windows, where a path is limited to 259
+    characters and the build's own paths go some 120 deeper than the folder it is in, that is a folder in Windows'
+    temporary folder, mm8-<8 digits of the build folder's path> (MM8_BUILD_TEMP names another place for it; the
+    digits keep apart the builds of launchers in different folders). It is the build folder's own build\\ if that
+    is no deeper, or if the game could not be handed the temporary folder's path (reaches_programs), and on Linux,
+    which has no such limit."""
+    here = region / "build"
+    if os.name != "nt":
+        return here
+    digits = hashlib.sha256(os.path.normcase(str(region)).encode("utf-8")).hexdigest()[:8]
+    short = Path(os.environ.get("MM8_BUILD_TEMP") or tempfile.gettempdir()).resolve() / f"mm8-{digits}"
+    return short if reaches_programs(short) and len(str(short)) < len(str(here)) else here
+
+
+@contextmanager
+def cleared(folder):
+    """Deletes the folder when the block ends, however it ends. Windows may still hold a file of a program that
+    has just stopped, so it tries again for a few seconds; a folder that won't go is left for the next setup,
+    which clears it before building there."""
+    try:
+        yield
+    finally:
+        for attempt in range(10):
+            try:
+                if folder.exists():
+                    shutil.rmtree(folder)
+                break
+            except OSError:
+                if attempt < 9:
+                    time.sleep(0.5)
 
 
 def source_id():
@@ -270,10 +309,13 @@ def main():
             raise ValueError(f"This folder's path has letters that {plain}. Put the launcher in a folder with a plain name, "
                              "such as C:\\Games\\Mega Man 8.")
         region.mkdir(parents=True, exist_ok=True)
-        work, native = region / "work", region / "native"
+        program = f"{GAME}.exe" if windows else GAME
+        exe = region / "native" / program  # (the game, when it is built: all that is kept of the build)
+        scratch = build_folder(region)
+        work, native = scratch / "work", scratch / "native"
         gen, blocks = work / "gen", work / "blocks.txt"
-        exe = native / (f"{GAME}.exe" if windows else GAME)
-        with exclusive(region / "build.lock"):
+        built = native / program
+        with exclusive(region / "build.lock"), cleared(scratch):
             marker, stamp = region / "ready", region / "verified-input.json"
             # (the build is the same for every copy of this release of the disc, wherever the copy is kept)
             now = {"sources": source_id(), "disc": [product, version]}
@@ -287,7 +329,8 @@ def main():
             # (a setup that is cut short must never look finished, and one from other sources is not built upon)
             marker.unlink(missing_ok=True)
             stamp.unlink(missing_ok=True)
-            for folder in (work, native):
+            # (with a build of before v0.1.8, made in this folder itself: its work/ and the whole of native/)
+            for folder in (scratch, region / "work", region / "native"):
                 if folder.exists():
                     shutil.rmtree(folder)
             gen.mkdir(parents=True)
@@ -308,7 +351,7 @@ def main():
                      f"-DGAME_DIR={(ROOT / 'games' / GAME).as_posix()}", f"-DWORK_DIR={work.as_posix()}",
                      "-DSATRECOMP_REFERENCE=OFF", "-DCMAKE_CXX_SCAN_FOR_MODULES=OFF", *LINK])  # (no modules; Linux's pack has no scanner)
                 run(["ninja", "-C", native, "-j", str(args.jobs), GAME], label, low, high)
-                if not exe.is_file():
+                if not built.is_file():
                     raise ValueError("The build left no program.")
 
             progress(0.03, "Preparing the build")
@@ -316,13 +359,18 @@ def main():
             build("Building the game", 0.06, 0.40)
             for number, (name, frames) in enumerate(RECORDINGS):
                 progress(0.40 + 0.08 * number, f"Finding the game's code on your disc ({number + 1} of {len(RECORDINGS)})")
-                run([exe, "--disc", image, "--record-blocks", blocks, "--headless", "--frames", str(frames), "--movie",
-                     ROOT / "games" / GAME / "movies" / name], cwd=region)
+                run([built, "--disc", image, "--record-blocks", blocks, "--headless", "--frames", str(frames), "--movie",
+                     ROOT / "games" / GAME / "movies" / name], cwd=scratch)
             if not blocks.is_file() or blocks.stat().st_size == 0:
                 raise ValueError("No code of the game was found: the game did not start from this disc image.")
             progress(0.56, "Translating the game's code")
             generate()
             build("Building the game with its code translated", 0.58, 0.95)
+
+            # (the program is all of the build that is kept: it is linked with no libraries but the system's. The
+            # rest is deleted with the folder it was made in, when this block ends)
+            exe.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(built, exe)
 
             progress(0.96, "Starting the game once, with no window")
             name = RECORDINGS[0][0]

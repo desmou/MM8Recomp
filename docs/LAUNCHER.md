@@ -70,6 +70,14 @@ The digits under `Installations` name what a build is made from (the game's sour
 the recordings, the build scripts). A launcher made from other sources builds the game again and
 then removes the older build.
 
+The building itself is done elsewhere, in `mm8-<8 digits>` in Windows' temporary folder (`%TEMP%`,
+or the folder `MM8_BUILD_TEMP` names). That's because the build's paths go some 120 characters deeper
+than the folder it is in, and Windows limits a path to 259. That folder is deleted when the setup ends,
+and only the game program is kept in `Installations`. So the deepest path in `Data` is the build tools' (`Data\Tools`,
+some 135 characters under the folder `Data` is in), and only when the PC had no tools to share; a
+`Data` folder can be copied or moved, launcher and all, to wherever its paths fit. Before v0.1.8 the
+whole build stayed in `Installations`, 170 characters deep.
+
 ## On Linux
 
 From v0.1.5 on, the release's `Mega-Man-8-Recomp-v<version>-Linux-x64.tar.gz` holds the program. Unpack it into a
@@ -89,7 +97,8 @@ The setup (`scripts/prepare_linux.sh`) needs the internet the first time, for th
 pack: about 830 MB to download and 2.6 GB unpacked, with its own compiler and system root, so nothing
 from your distribution is needed but `curl` or `wget` and `unzip`, `bsdtar` or `python3` to unpack it.
 A copy of the same pack that another recomp project put in `~/.local/share/retcomm/toolchains/` is
-used instead. The game it builds is `Data/Installations/<16 digits>/T-1216H/native/megaman8`.
+used instead. The game it builds is `Data/Installations/<16 digits>/T-1216H/native/megaman8`; it is
+built in `T-1216H/build/`, which is deleted when the setup ends.
 
 The Linux launcher has no updater: the Build page has **Releases page** in place of the update
 buttons. RecompLauncher finds it in a release by its name (see [Which file RecompLauncher
@@ -217,8 +226,8 @@ and sets the game up from that disc.
 --selftest PREFIX DISC                      a whole setup, as a click on Choose disc… starts it
 ```
 
-Neither shows a window. `MM8_DATA` names another folder than `Data` for a test, and
-`MM8_TOOL_CACHE` another place for the tools.
+Neither shows a window. `MM8_DATA` names another folder than `Data` for a test,
+`MM8_TOOL_CACHE` another place for the tools, and `MM8_BUILD_TEMP` another place to build in.
 
 ## Not there yet
 
