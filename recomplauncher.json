@@ -45,7 +45,8 @@
   },
   "prepare": {
     "program": ["Mega-Man-8-Recomp-Windows-x64.exe", "mega-man-8-recomp"],
-    "args": ["--prepare-content", "--game={input:game}"],
+    "args": ["--prepare-content", "--game={input:game}", "--other-disc={input:psx}", "--other-disc={input:psx_japan}",
+             "--other-disc={input:voices}"],
     "label": "Download build tools and build the game from your disc",
     "done": ["{data}/Installations/ec15e803eb613aa4/T-1216H/ready"]
   },
