@@ -20,7 +20,7 @@
 - RecompLauncher's settings: High-quality movies and Japanese voices are On or Off (were Yes or No), with
   In-game setting first, on Graphics and Audio; Smooth motion's choices say "a second" (were "Hz").
 - Checked from the real 0.1.8 release with this version's launcher (`dist/0.1.9-fa49b37c38a5f13d`, shared
-  launcher 5717763; the final package, shared cfd5aa5, differs in the Build page's words and its list of discs),
+  launcher 5717763; the final package, shared 6ee7c72, differs in the Build page's words and its list of discs),
   in test folders on Windows 11 and in WSL (Ubuntu 24.04). A standard installation that 0.1.8 had made and built,
   with a save, `launcher.ini` holding widescreen, smooth motion 120, high-quality movies on, Japanese voices off
   and two discs added by hand under 0.1.8's keys (`usa_playstation`, `japan_saturn`), and changed settings in the
