@@ -18,7 +18,7 @@
   "linux_scripts": ["scripts/prepare_linux.sh"],
   "picture": {"lines": 240, "ultrawide": false},
   "display_hint": "Widescreen is experimental: it shows more of the stage at the sides, and some scenes still draw wrongly.",
-  "graphics_hint": "High-quality movies are a PlayStation disc's, found beside your Saturn disc or added on Build & updates; without one the Saturn's are shown. During play, Esc opens the game's menu with more settings.",
+  "graphics_hint": "High-quality movies are a PlayStation disc's, found beside your Saturn disc or added on Build & updates; without one the Saturn's are shown.",
   "disc_formats": ["cue", "iso"],
   "build_time": "a few minutes",
   "documents": ["THIRD_PARTY_NOTICES.md", "CHANGELOG.md"],
@@ -45,7 +45,7 @@
     "left_out": ["satrecomp/android/"]
   },
   "texts": {
-    "build": "The game is built on this PC from your Saturn disc, and reads it while you play, with any PlayStation or Japanese disc you add. A launcher update builds it again; Build again makes it again all the same."
+    "build": "The game is built on this PC from your Saturn disc, and reads your discs while you play. A launcher update builds it again; Build again makes it again all the same."
   },
   "options": [],
   "settings": [
