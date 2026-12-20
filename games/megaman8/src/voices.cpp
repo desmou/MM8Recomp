@@ -569,7 +569,7 @@ void RegisterVoices() {
          "On: with a Japanese disc of the game, the spoken lines are its Japanese ones, and the movies are its Japanese "
          "cuts; the text stays English. The Japanese Saturn disc (Rockman 8, T-1214G) gives all of the lines; the Japanese "
          "PlayStation disc (Rockman 8: Metal Heroes, SLPS-00630) the scenes' lines, and with it the movies' pictures are "
-         "always the PlayStation's. Choose your discs on the Options page of the Windows launcher, or name them in the "
+         "always the PlayStation's. Add your discs on the launcher's Build & updates page, or name them in the "
          "environment variable MM8_DISCS or in a file discs.txt beside settings.ini (without one the English voices are "
          "heard). Off: the English voices. A change is heard from the next scene or movie.",
          0,

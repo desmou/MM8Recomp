@@ -786,7 +786,7 @@ void RegisterTenguMusic() {
     game.features.push_back(
         {kTenguMusic, "Sound", "Tengu Man's stage music",
          "PlayStation: with a PlayStation disc of the game, Tengu Man's stage has the PlayStation's tune, which is not the "
-         "Saturn's. Choose your discs on the Options page of the Windows launcher, or name them in the environment variable "
+         "Saturn's. Add your discs on the launcher's Build & updates page, or name them in the environment variable "
          "MM8_DISCS or in a file discs.txt beside settings.ini (without one the Saturn's tune is heard). Saturn: the "
          "Saturn's own tune. A change is heard at once, and the tune chosen goes on where it is.",
          0,

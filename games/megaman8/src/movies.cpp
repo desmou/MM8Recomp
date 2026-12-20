@@ -192,7 +192,7 @@ void RegisterMovies() {
     TheGame().features.push_back(
         {kPlayStationMovies, "Display", "PlayStation movies",
          "On: with a PlayStation disc of the game, its movies are shown in place of the Saturn disc's; they keep more of what "
-         "moves. Choose your discs on the Options page of the Windows launcher, or name them in the environment variable "
+         "moves. Add your discs on the launcher's Build & updates page, or name them in the environment variable "
          "MM8_DISCS or in a file discs.txt beside settings.ini (without one the Saturn's are shown). Off: the Saturn disc's "
          "own, but where the movies' Japanese sound is the Japanese PlayStation disc's: their pictures are then always its own. "
          "The sound stays the Saturn disc's, or the Japanese voices' (Sound page).",

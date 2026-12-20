@@ -25,8 +25,8 @@ psx_disc.txt
 voice_disc.txt
 discs.txt
 
-# the Windows launcher, as launcher/package.py builds it
+# the launchers, as release/package.py builds them
 dist/
 
-# The launcher update key's private half (launcher/appcast.py keygen), wherever it is put
+# a launcher update key's private half, wherever it is put
 *.key

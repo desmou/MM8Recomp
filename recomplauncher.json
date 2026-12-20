@@ -39,15 +39,15 @@
     }
   ],
   "start": {
-    "program": ["Mega-Man-8-Recomp-Windows-x64.exe", "Mega-Man-8-Recomp-Linux-x64"],
+    "program": ["Mega-Man-8-Recomp-Windows-x64.exe", "mega-man-8-recomp"],
     "args": ["--play", "--game={input:game}", "--other-disc={input:psx}", "--other-disc={input:psx_japan}",
              "--other-disc={input:voices}"]
   },
   "prepare": {
-    "program": ["Mega-Man-8-Recomp-Windows-x64.exe", "Mega-Man-8-Recomp-Linux-x64"],
+    "program": ["Mega-Man-8-Recomp-Windows-x64.exe", "mega-man-8-recomp"],
     "args": ["--prepare-content", "--game={input:game}"],
     "label": "Download build tools and build the game from your disc",
-    "done": ["{data}/Installations/bf8ecf9ca74ad6a3/T-1216H/ready"]
+    "done": ["{data}/Installations/ec15e803eb613aa4/T-1216H/ready"]
   },
   "saves": ["{data}/saves", "{data}/settings.ini"],
   "folders": {
@@ -59,32 +59,35 @@
     {
       "id": "movies",
       "label": "High-quality movies",
-      "group": "Movies and voices",
+      "group": "Graphics",
       "help": "Needs a PlayStation disc. With Japanese voices from the Japanese PlayStation disc alone, the movies are always its own.",
       "in": "args",
       "choices": [
-        {"label": "Yes", "args": ["--movies=playstation"]},
-        {"label": "No", "args": ["--movies=saturn"]}
+        {"label": "In-game setting", "args": []},
+        {"label": "On", "args": ["--movies=playstation"]},
+        {"label": "Off", "args": ["--movies=saturn"]}
       ]
     },
     {
       "id": "voices",
       "label": "Japanese voices",
-      "group": "Movies and voices",
+      "group": "Audio",
       "help": "Needs a Japanese disc. The Saturn's gives every line and the movies' Japanese cuts; the PlayStation's gives the scenes' lines, and its movies in Japanese. The text stays English.",
       "in": "args",
       "choices": [
-        {"label": "Yes", "args": ["--voices=japanese"]},
-        {"label": "No", "args": ["--voices=english"]}
+        {"label": "In-game setting", "args": []},
+        {"label": "On", "args": ["--voices=japanese"]},
+        {"label": "Off", "args": ["--voices=english"]}
       ]
     },
     {
       "id": "tengu",
       "label": "Tengu Man's stage music",
-      "group": "Sound",
+      "group": "Audio",
       "help": "Needs a PlayStation disc: its tune for Tengu Man's stage, which is not the Saturn's. The same setting as the Sound page of the game's menu.",
       "in": "args",
       "choices": [
+        {"label": "In-game setting", "args": []},
         {"label": "PlayStation", "args": ["--tengu-music=playstation"]},
         {"label": "Saturn", "args": ["--tengu-music=saturn"]}
       ]
@@ -108,6 +111,7 @@
       "help": "Widescreen is experimental: it shows more of the stage at the sides, and some scenes still draw wrongly.",
       "in": "args",
       "choices": [
+        {"label": "In-game setting", "args": []},
         {"label": "Original (4:3)", "args": ["--aspect=4:3"]},
         {"label": "Widescreen (16:9, experimental)", "args": ["--aspect=16:9"]}
       ]
@@ -119,11 +123,11 @@
       "help": "Draws in-between pictures for a faster screen. The game itself still runs at 60 frames a second.",
       "in": "args",
       "choices": [
-        {"label": "In-game setting", "args": ["--smooth-motion=menu"]},
+        {"label": "In-game setting", "args": []},
         {"label": "Off", "args": ["--smooth-motion=off"]},
-        {"label": "120 Hz", "args": ["--smooth-motion=120"]},
-        {"label": "180 Hz", "args": ["--smooth-motion=180"]},
-        {"label": "240 Hz", "args": ["--smooth-motion=240"]}
+        {"label": "120 a second", "args": ["--smooth-motion=120"]},
+        {"label": "180 a second", "args": ["--smooth-motion=180"]},
+        {"label": "240 a second", "args": ["--smooth-motion=240"]}
       ]
     },
     {
@@ -133,7 +137,7 @@
       "help": "Sharp fills the screen. Whole pixels keeps every Saturn line the same height, with a thin border. Smooth softens the pixels.",
       "in": "args",
       "choices": [
-        {"label": "In-game setting", "args": ["--scaling=menu"]},
+        {"label": "In-game setting", "args": []},
         {"label": "Sharp", "args": ["--scaling=sharp"]},
         {"label": "Whole pixels", "args": ["--scaling=whole"]},
         {"label": "Smooth", "args": ["--scaling=smooth"]}
@@ -146,6 +150,7 @@
       "help": "On stops tearing: each picture waits for the screen's next refresh. The game's speed doesn't change either way.",
       "in": "args",
       "choices": [
+        {"label": "In-game setting", "args": []},
         {"label": "Off", "args": ["--vsync=off"]},
         {"label": "On", "args": ["--vsync=on"]}
       ]
