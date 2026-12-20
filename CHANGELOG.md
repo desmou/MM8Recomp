@@ -19,6 +19,21 @@
 - The Linux program is `mega-man-8-recomp`, in the tarball's `Mega-Man-8-Recomp/` folder.
 - RecompLauncher's settings: High-quality movies and Japanese voices are On or Off (were Yes or No), with
   In-game setting first, on Graphics and Audio; Smooth motion's choices say "a second" (were "Hz").
+- Checked from the real 0.1.8 release with this version's launcher (`dist/0.1.9-fa49b37c38a5f13d`, shared
+  launcher 5717763; the final package, shared cfd5aa5, differs in the Build page's words and its list of discs),
+  in test folders on Windows 11 and in WSL (Ubuntu 24.04). A standard installation that 0.1.8 had made and built,
+  with a save, `launcher.ini` holding widescreen, smooth motion 120, high-quality movies on, Japanese voices off
+  and two discs added by hand under 0.1.8's keys (`usa_playstation`, `japan_saturn`), and changed settings in the
+  game's `settings.ini`; then 0.1.9 started as 0.1.8's updater starts it: the files moved to `%APPDATA%` and
+  `%LOCALAPPDATA%` with a link and `logs\moved.log`, the player told so; `settings.ini` with widescreen, smooth
+  motion and the two questions as the game's values (`movie_pictures=0`, `japanese_voices=1`) beside the game's
+  own settings; the two discs kept as discs added by hand; the save byte for byte; built again (223 s) and
+  `--verify` (the first 600 frames, every block run recompiled). The same from a Portable folder (382 s). On Linux
+  the files moved from `~/.local/share/Mega Man 8 Recomp` to `mega-man-8-recomp` with a link, the same checks,
+  built again (221 s), `--verify`, and the seven pages drawn. The final package's pages drawn on both systems: the
+  Build page lists the four discs and where each was found, one line each. The icon is 0.1.8's, byte for byte.
+  Not checked: a play past the first 600 frames with this launcher, the PlayStation movies, Japanese voices or
+  Tengu Man's tune started from it, sound, or a controller.
 - Tengu Man's stage music, the PlayStation's: with a PlayStation disc of the game (the American or the
   Japanese one), Tengu Man's stage plays the PlayStation's tune for it, which is a different tune from the
   Saturn's. "Tengu Man's stage music" chooses PlayStation (at first) or Saturn: one setting, on the Sound
