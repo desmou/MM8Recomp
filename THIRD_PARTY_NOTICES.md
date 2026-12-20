@@ -25,26 +25,27 @@ Inter font and others) is listed, with its license, in
 [satrecomp/recomp-common/THIRD_PARTY_NOTICES.md](satrecomp/recomp-common/THIRD_PARTY_NOTICES.md).
 A program given out as a binary must carry those licenses.
 
-The Windows launcher in `launcher/` is adapted from the launcher of
-[Command Mission Recomp](https://github.com/desmou/MMXCMRecomp) (GPL-3.0-only), by this project's
-maintainer, and `scripts/build_game.py` and `scripts/prepare_windows.ps1` follow its setup scripts
-(`scripts/prepare_linux.sh` is the Linux counterpart of the second).
-The launcher program has zlib linked into it (the zlib license). It also carries the updater,
-[WinSparkle](https://github.com/vslavik/winsparkle) 0.9.4's `WinSparkle.dll` (MIT license, with expat, MIT
-license), which `launcher/package.py` downloads pinned by its SHA-256; the launcher writes it, with both
-licenses, into `Data/Updater/`. `launcher/WindowsUpdates.cpp` is adapted from Command Mission Recomp's. The build tools a player's setup
-downloads are the `cmake-clang-v1` pack of
-[retcomm-toolchains](https://github.com/TechnicallyComputers/retcomm-toolchains): LLVM, CMake, Ninja,
-Python, SDL 3 and zlib, each under its own license (on Linux, with a system root of Ubuntu 22.04's C and
-C++ libraries). None of them is in this repository.
+The launchers are the shared launcher of this project's maintainer, desmou/recomp-launcher (GPL-3.0-only), taken
+whole into `src/recomp-launcher` (`src/recomp-launcher.txt` records the commit); `release/game.json` is this game's
+part. Its first parts came from the launchers of this port, Enemy Zero Recomp, Shining the Holy Ark Recomp and
+[Command Mission Recomp](https://github.com/desmou/MMXCMRecomp) (all GPL-3.0-only, the same maintainer). The setup in
+`scripts/` (`build_game.py`, `prepare_windows.ps1` and `prepare_linux.sh`) follows Command Mission Recomp's setup
+scripts.
 
-The Linux launcher (`launcher/LauncherLinux.cpp` and its `Linux*` files) draws the Windows launcher's
-window with [Dear ImGui](https://github.com/ocornut/imgui) 1.92.9b (MIT license) and the
-[Inter](https://github.com/rsms/inter) typeface 4.1 (SIL Open Font License 1.1), which
-`launcher/package.py` downloads pinned by their SHA-256 as the toolkit's launcher pins them, and has SDL 3
-(zlib license), zlib and GCC's libstdc++ (GPL with the GCC Runtime Library Exception) linked into it, from
-the Linux build-tool pack. Their licenses go beside it in the release's tarball, as
-`THIRD-PARTY-LICENSES.txt`.
+The Windows launcher is built with [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw) and has its runtime libraries
+linked in; it carries the updater, [WinSparkle](https://github.com/vslavik/winsparkle) 0.9.4's `WinSparkle.dll`,
+which the packager downloads pinned by its SHA-256 and the launcher unpacks beside its other files. Their licenses are
+in `release/notices/`, and each launcher carries them (in its `Notices` folder once unpacked). The build tools a
+player's setup downloads are the `cmake-clang-v1` pack of
+[retcomm-toolchains](https://github.com/TechnicallyComputers/retcomm-toolchains): LLVM, CMake, Ninja, Python, SDL 3
+and zlib, each under its own license (on Linux, with a system root of Ubuntu 22.04's C and C++ libraries). None of
+them is in this repository.
+
+The Linux launcher draws the same window with [Dear ImGui](https://github.com/ocornut/imgui) (MIT license) and the
+[Inter](https://github.com/rsms/inter) typeface (SIL Open Font License 1.1), which the packager downloads pinned by
+their SHA-256, and has SDL 3 (zlib license) and GCC's libstdc++ (GPL with the GCC Runtime Library Exception) linked
+into it, from the Linux build-tool pack. Their licenses go beside it in the release's tarball, as
+`Notices/linux-launcher.txt`.
 
 `games/megaman8/src/tengu_music.cpp` plays a PlayStation tune as that console's sound chip does, written from
 the [psx-spx](https://psx-spx.consoledev.net/soundprocessingunitspu/) documentation; its interpolation table

@@ -41,12 +41,12 @@ Saturn.
   tap when a shot destroys an enemy or hits a boss, and long when a boss is beaten. On by default;
   Rumble on the Controls page of the menu turns it off.
 - **High-quality movies and Japanese voices**, for a player who has other discs of the game too: add
-  them, and say yes or no to each ([docs/OTHER_DISCS.md](docs/OTHER_DISCS.md)). A PlayStation disc's
+  them, and turn each on or off ([docs/OTHER_DISCS.md](docs/OTHER_DISCS.md)). A PlayStation disc's
   movies keep more of what moves fast ([docs/PSX_MOVIES.md](docs/PSX_MOVIES.md)); a Japanese disc, the
   Saturn's or the PlayStation's, gives the spoken lines and the movies in Japanese, with the English
   text (an undub: [docs/JAPANESE_VOICES.md](docs/JAPANESE_VOICES.md)). A PlayStation disc also gives
   Tengu Man's stage the PlayStation's tune for it, a different one from the Saturn's; the launcher's
-  Options page and the menu's Sound page switch between the two.
+  Audio page and the menu's Sound page switch between the two.
 - **What satrecomp gives every port:** a launcher, a menu in the game (Esc), keys and gamepads set
   up to your liking, run-ahead against input lag, save states, pause and speed
   ([satrecomp/docs/FEATURES.md](satrecomp/docs/FEATURES.md)).
@@ -115,15 +115,14 @@ toolkit's checks, and both programs started with nothing but Windows on the sear
 MSYS2's GCC, and on Linux and macOS, only the building is tried, by this repository's CI, which has
 no disc. Nobody has played there yet.
 
-On Windows and Linux there is also a launcher of the kind Command Mission Recomp has: one program
+On Windows and Linux there is also a launcher, the one the maintainer's recomps share (from v0.1.9): one program
 that does the build for a player, in a window, from nothing but their disc. From the
 [latest release](https://github.com/desmou/MM8Recomp/releases/latest), download
 **Mega-Man-8-Recomp-Windows-x64.exe** on Windows, or on Linux
 **Mega-Man-8-Recomp-v&lt;version&gt;-Linux-x64.tar.gz** and unpack it (any distribution with glibc 2.35 or
 newer, SteamOS included; new in v0.1.5). Open it and click **Choose disc…**; [docs/LAUNCHER.md](docs/LAUNCHER.md) says
-what it does and how it is built. The Linux launcher is new: it has set the game up from a disc on
-Ubuntu 22.04 (under WSL), and the game it built ran its opening with no window, but nobody has played
-with it on Linux yet.
+what it does and how it is built. On Linux it has set the game up from a disc on Ubuntu 24.04 (under WSL), and the
+game it built ran its first 600 frames with no window, but nobody has played with it on Linux yet.
 
 ### Controls
 
@@ -237,7 +236,8 @@ have not been offered.
 | `docs/` | How widescreen, smooth motion, the PlayStation movies and the Japanese voices work, and what has been seen of each; what the player's other discs give |
 | `tools/dev.py` | The build steps for a system without make, `prepare` for a fresh tree, and `launcher` |
 | `scripts/` | A player's setup, with no window and no questions: `prepare_windows.cmd` (Windows) and `prepare_linux.sh` (Linux) find or fetch the build tools, and `build_game.py` builds the game from a disc image |
-| `launcher/` | The Windows and Linux launchers, which carry the sources and run that setup, and `package.py`, which builds them ([docs/LAUNCHER.md](docs/LAUNCHER.md)) |
+| `release/` | This port's part of the shared launcher (`game.json`: names, colours, the Home page's picture, the discs, the settings), the release notes, the update key's public half, and `package.py`, which builds the launchers ([docs/LAUNCHER.md](docs/LAUNCHER.md)) |
+| `src/recomp-launcher/` | A copy of the shared launcher (version 2), taken by `scripts/update_launcher.py`; never changed here. `src/recomp-launcher.txt` says which commit |
 | `tools/audit.sh` | Checks that nothing from the game, and no personal path, is among the tracked files; CI runs it |
 
 ## License

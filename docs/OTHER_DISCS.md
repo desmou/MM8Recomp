@@ -42,15 +42,16 @@ What the game does with the discs there are:
 - With English voices and high-quality movies, the pictures are the American PlayStation disc's, or the
   Japanese one's for the four shared movies (the opening then keeps the Saturn picture).
 
-A choice your discs cannot give is greyed out on the launcher's Options page, and a line under the
-two says what a choice needs or what it leaves out.
+A choice your discs cannot give changes nothing until they can: without a PlayStation disc the movies are the
+Saturn's, and without a Japanese disc the voices are English. (The launcher before v0.1.9 greyed such a choice out on
+its Options page, with a line saying what it needed; the shared launcher offers each choice as the game's menu does.)
 
 ## Tengu Man's stage music
 
 The Saturn and the PlayStation have different tunes for Tengu Man's stage. With either PlayStation
 disc added, the stage plays the PlayStation's. "Tengu Man's stage music" chooses PlayStation (at
 first) or Saturn, in three places that are one setting, kept in `settings.ini`: the Sound page of
-the game's menu, the launcher's Options page, and RecompLauncher's settings. From the menu it changes
+the game's menu, the launcher's Audio page, and RecompLauncher's settings. From the menu it changes
 during the stage too: the tune not chosen goes on silently, so a change picks up where that tune is.
 
 The tune is the disc's own instruments and score (`SOUND/PBGM05.PAC`), played as the PlayStation's
@@ -62,11 +63,14 @@ NOW LOADING screen and starts again as the stage appears, and the PlayStation's 
 
 ## Where to add them
 
-- **The Windows launcher**: Options, **Add disc…** for each ([LAUNCHER.md](LAUNCHER.md)). Its
-  `--play` takes them as `--other-disc=DISC`, the questions as `--movies=playstation|saturn` and
-  `--voices=japanese|english`, and Tengu Man's stage music as `--tengu-music=playstation|saturn`.
-- **RecompLauncher**: the game's page has a line for each disc, the two questions under "Movies
-  and voices", and Tengu Man's stage music under "Sound". Any disc may go on any of the three lines.
+- **The launcher** (Windows and Linux): beside the Saturn disc (in its folder, the folders inside it or the folders
+  beside it), or **Add disc…** on the Build & updates page for each ([LAUNCHER.md](LAUNCHER.md)). The two questions
+  are High-quality movies on its Graphics page and Japanese voices on its Audio page, with Tengu Man's stage music;
+  all three are kept in `settings.ini`, as the game's menu keeps them. Its `--play` takes the discs as
+  `--other-disc=DISC`, the questions as `--movies=playstation|saturn` and `--voices=japanese|english`, and Tengu Man's
+  stage music as `--tengu-music=playstation|saturn`.
+- **RecompLauncher**: the game's page has a line for each disc, High-quality movies under "Graphics", and Japanese
+  voices and Tengu Man's stage music under "Audio". Any disc may go on any of the three lines.
 - **Running the game yourself**: the environment variable `MM8_DISCS` (the paths, one to a line or
   between `|` signs), or the lines of a file `discs.txt` beside `settings.ini` or in the folder the game
   is started from (git ignores it). The questions are the menu's "PlayStation movies" (Display page)

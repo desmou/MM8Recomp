@@ -1,11 +1,28 @@
 # Changelog
 
-## Unreleased
+## 0.1.9
 
+- **The shared launcher.** The launcher is now the one the maintainer's recomps share (desmou/recomp-launcher,
+  version 2, taken into `src/recomp-launcher`; `release/game.json` is this game's part: its colours, title,
+  the Home page's planet, icon, the Saturn's buttons on Controls, the four discs and its settings). Its settings
+  are on the tabs every recomp has: Display (Window mode, Aspect ratio, Smooth motion, VSync, Scaling), Graphics
+  (High-quality movies), Audio (Japanese voices, Tengu Man's stage music), Controls and Build & updates. All but
+  Window mode are kept in the game's own `settings.ini`, so the launcher, the game's menu and RecompLauncher show
+  the same choice. A choice the discs cannot give is no longer greyed out: it changes nothing until they can, as
+  in the game's menu.
+- The other discs are found beside the Saturn disc (in its folder, the folders inside it or beside it), or added
+  by hand on Build & updates, and given to the game in `MM8_DISCS` as it starts.
+- A standard installation keeps the player's settings and saves in `%APPDATA%\Mega Man 8 Recomp` and the build
+  in `%LOCALAPPDATA%\Mega Man 8 Recomp`; on Linux everything is in `~/.local/share/mega-man-8-recomp`. The
+  launcher moves an earlier version's files there itself, once, and writes what it moved to `logs/moved.log`.
+  The earlier Options page's widescreen, smooth motion and two questions move into `settings.ini`.
+- The Linux program is `mega-man-8-recomp`, in the tarball's `Mega-Man-8-Recomp/` folder.
+- RecompLauncher's settings: High-quality movies and Japanese voices are On or Off (were Yes or No), with
+  In-game setting first, on Graphics and Audio; Smooth motion's choices say "a second" (were "Hz").
 - Tengu Man's stage music, the PlayStation's: with a PlayStation disc of the game (the American or the
   Japanese one), Tengu Man's stage plays the PlayStation's tune for it, which is a different tune from the
   Saturn's. "Tengu Man's stage music" chooses PlayStation (at first) or Saturn: one setting, on the Sound
-  page of the game's menu, on both launchers' Options page and in RecompLauncher's settings
+  page of the game's menu, on the launcher's Audio page and in RecompLauncher's settings
   (`--tengu-music=playstation|saturn`). From the menu it changes during the stage too: the tune not chosen
   goes on silently, so a change picks up where that tune is.
   The tune is the disc's own instruments and score (`SOUND/PBGM05.PAC`), played as the PlayStation's
