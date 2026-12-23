@@ -87,6 +87,21 @@
   itself (no `MM8_TOOL_ARCHIVES`) on Windows 11 (155 s) and in WSL (160 s), the game each built drawing Sharp, CRT
   Royale and CRT Geom as before.
   Not checked: by eye in a window, a Linux desktop outside WSL, or a Steam Deck.
+- **Voices** (Audio): Japanese or English, in place of Japanese voices, On or Off, as the recomp launchers'
+  standard names it, in the game's menu, the launcher and RecompLauncher. The choice a player made stays
+  (`settings.ini` keeps `japanese_voices`, 0 Japanese and 1 English). While no Japanese disc is there, the
+  launcher's Audio page says that Japanese needs one (shared launcher c7dbab0), and the menu's description, which
+  ran past its pane, fits it.
+- Checked with Voices and the shader files (`dist/0.1.9-ce2a2066395f27a8`, shared launcher c7dbab0) on
+  2026-12-23, in test folders on Windows 11 and in WSL (Ubuntu 24.04). From the real 0.1.8, a Portable folder
+  updated as 0.1.8's updater starts this version, and an installation on Linux, each with full screen,
+  widescreen, smooth motion at 120, the earlier Scaling's smooth, PlayStation movies off and Japanese voices on:
+  the settings moved, Voices Japanese, the save byte for byte, built again (157 s and 165 s), `--verify`.
+  RecompLauncher's setup from an empty folder (2.6 min), `--verify`. The Audio page drawn on both systems with
+  its note, and on Windows without it once the Japanese Saturn disc was added; the menu's Audio tab drawn, and
+  Voices changed there. In runs with no window over the first 4,000 frames, Voices English with that disc is the
+  same, frame for frame, as no Japanese disc, and Voices Japanese is not. Not checked: the voices by ear, a play
+  past the first 600 frames, or a controller.
 
 ## 0.1.8
 
