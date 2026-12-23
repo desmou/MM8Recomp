@@ -11,7 +11,9 @@
   the same choice. A choice the discs cannot give is no longer greyed out: it changes nothing until they can, as
   in the game's menu.
 - The other discs are found beside the Saturn disc (in its folder, the folders inside it or beside it), or added
-  by hand on Build & updates, and given to the game in `MM8_DISCS` as it starts.
+  by hand on Build & updates, as a `.cue`, the `.bin` of the first track, an `.mds`, an `.mdf` or an `.iso` (as
+  the game and RecompLauncher take them), and given to the game in `MM8_DISCS` as it starts; the variables of
+  earlier versions (`MM8_PSX_DISC`, `MM8_VOICE_DISC`) are cleared then.
 - A standard installation keeps the player's settings and saves in `%APPDATA%\Mega Man 8 Recomp` and the build
   in `%LOCALAPPDATA%\Mega Man 8 Recomp`; on Linux everything is in `~/.local/share/mega-man-8-recomp`. The
   launcher moves an earlier version's files there itself, once, and writes what it moved to `logs/moved.log`.

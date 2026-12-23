@@ -319,13 +319,15 @@ class Profile(unittest.TestCase):
         """One disc unless the profile lists them; the templates may name only the profile's discs."""
         self.assertEqual(recomp_profile.discs(example()),
                          [{"name": "game", "label": "Example Quest (Europe)", "products": [], "number": 0, "required": True,
-                           "setup": [], "play": [], "env": "", "legacy": [], "missing": "", "chosen": ""}])
+                           "setup": [], "play": [], "env": "", "legacy": [], "missing": "", "chosen": "", "env_legacy": []}])
         four = example()
         four["discs"] = [{"name": f"disc{n}", "label": f"Disc {n}", "number": n} for n in range(1, 5)]
         recomp_profile.check(four)
         self.assertEqual([d["required"] for d in recomp_profile.discs(four)], [True, False, False, False])
         header = recomp_profile.commands_header(four).decode()
-        self.assertIn('Disc{"disc3", "Disc 3", "", 3, false, disc_setup_2, disc_play_2, "", "", "", ""},', header)
+        self.assertIn('Disc{"disc3", "Disc 3", "", 3, false, disc_setup_2, disc_play_2, "", "", "", "", ""},', header)
+        # (the other discs are looked for, and added, as the kinds setup reads, unless the game reads more for them)
+        self.assertIn('inline constexpr std::array<std::string_view, 3> other_disc_formats{{"cue", "bin", "iso"}};', header)
         # A console whose discs are read while the game runs: each disc's arguments, the first's and the others'.
         two = saturn()
         header = recomp_profile.commands_header(recomp_profile.check(two)).decode()
@@ -343,6 +345,30 @@ class Profile(unittest.TestCase):
         self.assertIn("inline constexpr std::array<int, 3> controls_widths{{150, 150, 250}};", header)
         self.assertIn("controls_heading = 128, controls_first = 162, controls_step = 34, controls_rule = 160;", header)
         self.assertIn('inline constexpr std::string_view kept_disc = "";', header)
+        # (other discs of more kinds than setup reads, and an earlier launcher's variables for them, cleared as it starts)
+        more = saturn()
+        more["other_disc_formats"] = ["cue", "bin", "mds", "mdf", "iso"]
+        more["discs"][1]["env_legacy"] = ["TEST_OLD_DISC", "TEST_OTHER"]
+        checked = recomp_profile.check(more)
+        header = recomp_profile.commands_header(checked).decode()
+        self.assertIn('other_disc_formats{{"cue", "bin", "mds", "mdf", "iso"}};', header)
+        self.assertIn('"TEST_OLD_DISC|TEST_OTHER"},', header)
+        self.assertIn('#define GAME_OTHER_DISC_PATTERN_W L" (*.cue, *.bin, *.mds, *.mdf, *.iso)\\0*.cue;*.bin;*.mds;*.mdf;*.iso\\0"',
+                      recomp_profile.header(checked).decode())
+        self.assertIn('other_disc_patterns = "cue;bin;mds;mdf;iso";', recomp_profile.linux_header(checked).decode())
+        for what, change in {"a kind the launcher cannot tell": ["chd"], "twice": ["cue", "cue"], "none": [], "a word": "cue"}.items():
+            bad = saturn()
+            bad["other_disc_formats"] = change
+            with self.subTest(what), self.assertRaises(ValueError):
+                recomp_profile.check(bad)
+        bad = saturn()
+        bad["discs"][1]["env_legacy"] = ["lower_case"]
+        with self.assertRaises(ValueError):
+            recomp_profile.check(bad)
+        bad = example()
+        bad["other_disc_formats"] = ["iso"]
+        with self.assertRaises(ValueError):
+            recomp_profile.check(bad)
         # (of several discs, the player is asked for the first by its label; of one, for the disc)
         self.assertIn('#define GAME_DISC_NOUN "Disc 1"', recomp_profile.linux_header(two).decode())
         self.assertIn('#define GAME_DISC_NOUN_W L"Disc 1"', recomp_profile.header(two).decode())

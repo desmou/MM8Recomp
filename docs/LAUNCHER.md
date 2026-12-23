@@ -47,7 +47,10 @@ Saturn disc (in the same folder, in the folders inside it or in the folders besi
 page with **Add disc…** (**Forget added** forgets those). Each is told by what it is: Mega Man 8 for the PlayStation
 (USA, SLUS-00453), Rockman 8: Metal Heroes for the PlayStation (Japan, SLPS-00630) and Rockman 8 for the Saturn
 (Japan, T-1214G). The page lists the four discs and where each was found. The launcher keeps the Saturn disc and those
-added by hand in `launcher.ini`, and gives the game the others in the environment variable `MM8_DISCS` as it starts.
+added by hand in `launcher.ini`, and gives the game the others in the environment variable `MM8_DISCS` as it starts
+(clearing the variables earlier versions used, `MM8_PSX_DISC` and `MM8_VOICE_DISC`, so the game is given only these).
+The Saturn disc is a `.cue` or an `.iso`, as the setup reads it; the other discs may also be the `.bin` of the first
+track, an `.mds` or an `.mdf`, as the game and RecompLauncher take them.
 
 The first build needs the internet: for the build tools (one pinned pack, about 200 MB, checked against its SHA-256;
 a copy of the same version another recomp project put on the PC is used instead), and for the sources of two small
@@ -178,8 +181,6 @@ launchers for a made-up Saturn game and draw their pages.
 ## Not there yet
 
 - The Windows program is not signed (Windows SmartScreen may warn about it).
-- The launcher's file chooser and its search beside the Saturn disc take `.cue` and `.iso` images; a disc kept as
-  an `.mds`, an `.mdf` or a lone `.bin` is given in RecompLauncher, or as `--other-disc` to `--play`.
 - A `.chd` image is refused by the setup's disc check, though the game itself reads one.
 - The game program is not a Unicode program, so Windows gives it its paths in the PC's code page for such programs.
   Accented letters in a folder's name are fine on a Western PC. With letters that code page lacks, a disc image is

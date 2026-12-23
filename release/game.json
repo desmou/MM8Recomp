@@ -114,6 +114,7 @@
       "default": "0"
     }
   ],
+  "other_disc_formats": ["cue", "bin", "mds", "mdf", "iso"],
   "discs": [
     {"name": "game", "label": "Saturn disc", "products": ["T-1216H"]},
     {
@@ -124,7 +125,7 @@
       "setup": [],
       "play": [],
       "env": "MM8_DISCS",
-      "legacy": ["usa_playstation", "psx_disc"]
+      "legacy": ["usa_playstation", "psx_disc"], "env_legacy": ["MM8_PSX_DISC"]
     },
     {
       "name": "psx_japan",
@@ -144,7 +145,7 @@
       "setup": [],
       "play": [],
       "env": "MM8_DISCS",
-      "legacy": ["japan_saturn", "voice_disc"]
+      "legacy": ["japan_saturn", "voice_disc"], "env_legacy": ["MM8_VOICE_DISC"]
     }
   ],
   "controls_table": {

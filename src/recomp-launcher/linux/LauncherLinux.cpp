@@ -1046,12 +1046,15 @@ void choose(int purpose) {
     static const SDL_DialogFileFilter filters[] = {{GAME_SYSTEM " disc images", game::art::disc_patterns}, {"All files", "*"}};
     // (a setup also takes a mod's patch when the game has editions)
     static const SDL_DialogFileFilter setup_filters[] = {{GAME_SYSTEM " disc images", game::art::setup_patterns}, {"All files", "*"}};
+    // (another disc of the game: the images the game reads for its other discs)
+    static const SDL_DialogFileFilter other_filters[] = {{GAME_SYSTEM " disc images", game::art::other_disc_patterns}, {"All files", "*"}};
     const std::string home = env("HOME");
     if (purpose == choose_folder)
         SDL_ShowOpenFolderDialog(file_chosen, reinterpret_cast<void*>(intptr_t(purpose)), window, home.c_str(), false);
     else
         SDL_ShowOpenFileDialog(file_chosen, reinterpret_cast<void*>(intptr_t(purpose)), window,
-                               purpose == choose_disc_image ? setup_filters : filters, 2, home.c_str(), false);
+                               purpose == choose_disc_image ? setup_filters : purpose == choose_added_disc ? other_filters : filters,
+                               2, home.c_str(), false);
 }
 
 // The window's own launcher opens: everything is shown again for the folder it now keeps its files in.

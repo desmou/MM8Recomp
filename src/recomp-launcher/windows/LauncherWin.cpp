@@ -1085,7 +1085,8 @@ void click(bool disc = false, bool reuse = false, fs::path input = {}, bool agai
 }
 // Another disc of the game, chosen by hand: kept when it is one the game takes and was not found already.
 void add_disc_by_hand() {
-    auto image = choose_image();
+    auto image = choose(main_window, L"Choose the image of another disc of " GAME_APP_W,
+                        GAME_SYSTEM_W L" disc images" GAME_OTHER_DISC_PATTERN_W L"All files\0*.*\0");
     if (image.empty()) return;
     auto discs = kept_discs();
     image = fs::absolute(image);

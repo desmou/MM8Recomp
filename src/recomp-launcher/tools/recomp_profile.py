@@ -44,6 +44,10 @@ PATTERNS = {
     "disc_cue": r"[A-Za-z0-9][A-Za-z0-9 &.,()'-]*\.cue",
     "disc_bin": r"[A-Za-z0-9][A-Za-z0-9 &.,()'-]*\.bin",
 }
+# The images core/disc.cpp can tell apart, so the only kinds a game's other discs may be found or added as
+# (other_disc_formats).
+OTHER_DISC_FORMATS = ("cue", "bin", "img", "mds", "mdf", "iso")
+
 # The disc images setup reads (disc_formats), and the launcher's words for them: the choose button, Home's line, the file
 # chooser's patterns, the status line's and the Setup Guide's.
 DISC_WORDS = {
@@ -246,7 +250,8 @@ def check(profile):
     known = set(TEXT) | set(own_text) | {"scripts", "linux_scripts", "picture", "display_hint", "graphics_hint", "options",
                                          "settings", "texts", "setup_space", "art", "disc_formats", "build_time",
                                          "documents", "console", "discs", "source_bundle", "maintainer_folder",
-                                         "build_sources", "carried", "controls_table", "editions", "chosen_in_drive"}
+                                         "build_sources", "carried", "controls_table", "editions", "chosen_in_drive",
+                                         "other_disc_formats"}
     if set(profile) - known:
         raise ValueError(f"{PROFILE}: unknown keys {sorted(set(profile) - known)}")
     for key in TEXT + own_text:
@@ -282,6 +287,13 @@ def check(profile):
         _text(profile["setup_space"], "setup_space", r"about [^\x00-\x1f\"\\@$`]+")
     if tuple(profile.get("disc_formats") or ()) not in DISC_WORDS:
         raise ValueError(f"{PROFILE}: disc_formats is one of {[list(k) for k in DISC_WORDS]}")
+    if "other_disc_formats" in profile:
+        others = profile["other_disc_formats"]
+        if (not isinstance(others, list) or not others or len(set(others)) != len(others)
+                or any(x not in OTHER_DISC_FORMATS for x in others)):
+            raise ValueError(f"{PROFILE}: other_disc_formats lists some of {list(OTHER_DISC_FORMATS)} once each")
+        if len(profile.get("discs") or []) < 2:
+            raise ValueError(f"{PROFILE}: other_disc_formats is for a game with other discs (discs)")
     texts = profile.get("texts", {})
     if not isinstance(texts, dict) or set(texts) - set(plan["texts"]):
         raise ValueError(f"{PROFILE}: texts gives some of the console's texts: {sorted(plan['texts'])}")
@@ -479,19 +491,21 @@ def discs(profile):
     number (0: any) and whether setup needs it. The first is the disc the player chooses. A console that gives discs to
     setup and the game by the discs' own arguments (disc_items) gives each its setup and play items ({path}: its image),
     the first disc's and the others' unless the disc names its own; a disc may also be given in an environment variable
-    (env, the images '|' between them), have been kept by an earlier launcher under other launcher.ini keys (legacy), and
-    have texts for the status line while it is not found (missing) and while it is the one chosen (chosen)."""
+    (env, the images '|' between them), have been kept by an earlier launcher under other launcher.ini keys (legacy), have
+    been given to the game by an earlier launcher in other variables, which are cleared as the game starts (env_legacy),
+    and have texts for the status line while it is not found (missing) and while it is the one chosen (chosen)."""
     given = profile.get("discs")
     plan = console(profile)
     items = plan.get("disc_items") or {"first": {"setup": [], "play": []}, "others": {"setup": [], "play": []}}
     if given is None:
         return [{"name": "game", "label": profile["disc"], "products": [], "number": 0, "required": True,
                  "setup": items["first"]["setup"], "play": items["first"]["play"], "env": "", "legacy": [], "missing": "",
-                 "chosen": ""}]
+                 "chosen": "", "env_legacy": []}]
     if not isinstance(given, list) or not 1 <= len(given) <= 8:
         raise ValueError(f"{PROFILE}: discs lists one to eight discs")
     out, names = [], set()
-    may = {"name", "label", "products", "number", "required", "setup", "play", "env", "legacy", "missing", "chosen"}
+    may = {"name", "label", "products", "number", "required", "setup", "play", "env", "legacy", "missing", "chosen",
+           "env_legacy"}
     for n, disc in enumerate(given):
         if not isinstance(disc, dict) or not {"name", "label"} <= set(disc) <= may:
             raise ValueError(f"{PROFILE}: discs[{n}] has a name and a label, and may have {sorted(may - {'name', 'label'})}")
@@ -512,7 +526,8 @@ def discs(profile):
         own = items["first" if n == 0 else "others"]
         entry = {"name": disc["name"], "label": disc["label"], "products": products, "number": number, "required": required,
                  "setup": disc.get("setup", own["setup"]), "play": disc.get("play", own["play"]), "env": disc.get("env", ""),
-                 "legacy": disc.get("legacy", []), "missing": disc.get("missing", ""), "chosen": disc.get("chosen", "")}
+                 "legacy": disc.get("legacy", []), "missing": disc.get("missing", ""), "chosen": disc.get("chosen", ""),
+                 "env_legacy": disc.get("env_legacy", [])}
         for key in ("setup", "play"):
             if not isinstance(entry[key], list) or any(not isinstance(x, str) or not re.fullmatch(r"[^\x00-\x1f\"\\$`]+", x)
                                                        for x in entry[key]):
@@ -522,6 +537,9 @@ def discs(profile):
         if not isinstance(entry["legacy"], list) or any(not isinstance(k, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", k)
                                                         for k in entry["legacy"]):
             raise ValueError(f"{PROFILE}: discs[{n}].legacy lists launcher.ini keys")
+        if not isinstance(entry["env_legacy"], list) or any(not isinstance(k, str) or not re.fullmatch(r"[A-Z][A-Z0-9_]*", k)
+                                                            for k in entry["env_legacy"]):
+            raise ValueError(f"{PROFILE}: discs[{n}].env_legacy lists environment variables")
         for key in ("missing", "chosen"):
             if entry[key]:
                 _text(entry[key], f"discs[{n}].{key}")
@@ -602,6 +620,12 @@ def disc_noun(profile):
 
 def disc_words(profile):
     return DISC_WORDS[tuple(profile["disc_formats"])]
+
+
+def other_disc_formats(profile):
+    """The images the launcher looks at for the game's other discs and offers in Add disc…: other_disc_formats, when the
+    game reads more kinds for them than setup reads for the first, else disc_formats' (as the chooser lists them)."""
+    return list(profile.get("other_disc_formats") or disc_words(profile)["patterns"])
 
 
 ITEM_STRUCT = ["// A shape of the Home picture or the emblem (release/game.json art.picture, art.emblem.items). kind: 0 a gradient",
@@ -685,6 +709,9 @@ def header(profile=None):
         f"#define GAME_CHOOSE_W {_wide(words['choose'])}",
         f"#define GAME_DISC_KIND_W {_wide(words['kind'])}",
         "#define GAME_DISC_PATTERN_W L\" (" + ", ".join("*." + x for x in patterns) + ")\\0" + ";".join("*." + x for x in patterns) + "\\0\"",
+        "// Add disc…'s chooser: the images the game reads for its other discs (other_disc_formats).",
+        "#define GAME_OTHER_DISC_PATTERN_W L\" (" + ", ".join("*." + x for x in other_disc_formats(p)) + ")\\0"
+        + ";".join("*." + x for x in other_disc_formats(p)) + "\\0\"",
         "// With editions the disc chooser also takes a mod's patch, which setup applies to the disc.",
         ("#define GAME_SETUP_PATTERN_W L\" (" + ", ".join("*." + x for x in patterns + ["xdelta"]) + ")\\0"
          + ";".join("*." + x for x in patterns + ["xdelta"]) + "\\0\"") if editions(p) else
@@ -809,6 +836,7 @@ def linux_header(profile=None):
               f"inline constexpr const char* choose = {_c(disc_words(p)['choose'])};",
               f"inline constexpr const char* disc_kind = {_c(disc_words(p)['kind'])};",
               f"inline constexpr const char* disc_patterns = {_c(';'.join(disc_words(p)['patterns']))};",
+              f"inline constexpr const char* other_disc_patterns = {_c(';'.join(other_disc_formats(p)))};",
               "// (with editions the setup chooser also takes a mod's patch, which setup applies to the disc)",
               f"inline constexpr const char* setup_patterns = {_c(';'.join(disc_words(p)['patterns'] + (['xdelta'] if editions(p) else [])))};",
               "// A mod setup also builds (editions): named on the ready marker's second line, with its own folder in the player's",
@@ -1052,9 +1080,11 @@ def commands_header(profile=None):
              "struct Variable { std::string_view name, value, flag; bool file, keep; };",
              "// A disc: its name, label, products ('|' between) and header number, whether setup needs it, the arguments setup and",
              "// the game are given for it ({path}: its image), the variable it is given in, an earlier launcher's launcher.ini",
-             "// keys for it ('|' between), and the status line's texts while it is not found and while it is the one chosen.",
+             "// keys for it ('|' between), the status line's texts while it is not found and while it is the one chosen, and",
+             "// an earlier launcher's variables for it, cleared as the game starts ('|' between).",
              "struct Disc { std::string_view name, label, products; int number; bool required;",
-             "              std::span<const std::string_view> setup, play; std::string_view env, legacy, missing, chosen; };"]
+             "              std::span<const std::string_view> setup, play; std::string_view env, legacy, missing, chosen,",
+             "              env_legacy; };"]
 
     def items(name, values):
         lines.append(f"inline constexpr std::string_view {name}[] = {{" + ", ".join(_c(v) for v in values) + "};")
@@ -1081,7 +1111,8 @@ def commands_header(profile=None):
     for n, d in enumerate(discs(p)):
         lines.append("    Disc{" + ", ".join([_c(d["name"]), _c(d["label"]), _c("|".join(d["products"])), str(d["number"]),
                                              "true" if d["required"] else "false", f"disc_setup_{n}", f"disc_play_{n}",
-                                             _c(d["env"]), _c("|".join(d["legacy"])), _c(d["missing"]), _c(d["chosen"])]) + "},")
+                                             _c(d["env"]), _c("|".join(d["legacy"])), _c(d["missing"]), _c(d["chosen"]),
+                                             _c("|".join(d["env_legacy"]))]) + "},")
     lines.append("};")
     lines += [f"inline constexpr std::string_view play_folder = {_c(_template_text(c['play']['folder'], p, 'play.folder'))};",
               f"inline constexpr std::string_view verify_folder = {_c(_template_text(c['verify']['folder'], p, 'verify.folder'))};",
@@ -1126,6 +1157,9 @@ def commands_header(profile=None):
               "// The disc images looked at beside the one chosen (disc_formats), and whether the game is given its discs' paths",
               "// in the system's code page for older programs (a path with letters it lacks: by its short name).",
               _array("std::string_view", "disc_formats", [_c(x) for x in p["disc_formats"]]),
+              "// The images looked at beside it and offered by Add disc for the other discs (other_disc_formats: those the",
+              "// game reads for them, when it reads more kinds than setup does).",
+              _array("std::string_view", "other_disc_formats", [_c(x) for x in other_disc_formats(p)]),
               "// Where Home's serial line is: above the picture (36) or on it, above the heading (381).",
               f"inline constexpr int home_serial_y = {int(c.get('home_serial_y', 36))};",
               f"inline constexpr bool ansi_paths = {'true' if c.get('ansi_paths') else 'false'};",
