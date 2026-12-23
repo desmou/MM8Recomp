@@ -118,8 +118,9 @@ and 2.6 GB unpacked, with its own compiler and system root, so nothing from your
 Every setting is kept in the game's own `settings.ini`, so the launcher, the game's menu (Esc while playing) and
 RecompLauncher show and change the same choice. Window mode is there too (an earlier launcher kept it in
 `launcher.ini`); F11 and Alt+Enter switch it while playing, and keep it. Window size, CRT output and CRT screen take
-effect when the game next starts. The keys and gamepads are set in the game's own menu. A choice the discs cannot
-give changes nothing until they can: without a PlayStation disc the movies and Tengu Man's tune are the Saturn's, and
+effect when the game next starts. The keys and a gamepad's buttons are shown on Controls as the game first has
+them; neither this launcher nor the game's menu changes them yet ([Not there yet](#not-there-yet)). A choice the
+discs cannot give changes nothing until they can: without a PlayStation disc the movies and Tengu Man's tune are the Saturn's, and
 without a Japanese disc the voices are English.
 
 ## Settings in three places
@@ -128,7 +129,11 @@ Every setting a player can change is in three places, under the same name, choic
 launcher and RecompLauncher (the shared launcher's `docs/RULES.md` and `docs/SETTINGS.md`), all three reading and
 writing the same key of `settings.ini`. The menu's tabs are the standard's: the Saturn runtime gives each setting its
 tab, name and choices (`satrecomp/port/settings_standard.cpp`), and the shared launcher's `consoles/saturn.json`
-offers the same.
+offers the same. `tests/test_menu_settings.py` checks it on a built game, which lists its menu's rows with
+`--list-menu`: each setting on the same tab, at the same place, under the same name, with the same choices in the
+same order, each kept as the same value of `settings.ini`, and the same default, in the menu, in this launcher and
+(but the values, which it gives as Play options) in `recomplauncher.json`; and every word of the menu drawn by its
+font.
 
 Window size's choices are written 2x to 6x, not 2× to 6×, in all three places: the menu's dot font has no ×, and
 the standard (`docs/SETTINGS.md`) writes x then, alike in all three.
@@ -225,8 +230,10 @@ pre-release, and give `scripts/build_game.py` its name, size and SHA-256.
 (`tests/test_shared_launcher.py`): the copy of the launcher, the profile, `recomplauncher.json`, what the packages
 carry, the release check and the update feed. `tests/test_shader_files.py` checks what a setup takes from the shader
 files' archive and what it refuses; with `MM8_CHECK_DOWNLOADS=1` it also downloads the published archive and checks it
-against its SHA-256, as this repository's CI does. The shared launcher's own tests (in its repository) build both
-launchers for a made-up Saturn game and draw their pages.
+against its SHA-256, as this repository's CI does. `tests/test_menu_settings.py` checks the game's menu against
+this launcher's settings and RecompLauncher's ([Settings in three places](#settings-in-three-places)); it needs a
+built game, named by `MM8_PROGRAM`, and is skipped without one (CI builds one on Linux). The shared launcher's own
+tests (in its repository) build both launchers for a made-up Saturn game and draw their pages.
 
 ## Not there yet
 
@@ -237,3 +244,27 @@ launchers for a made-up Saturn game and draw their pages.
   given to the game by its folder's short name, where the drive keeps short names, and refused with a message where
   it does not.
 - No entry in Windows' list of installed apps: an installed launcher is removed by hand (above).
+
+Where the game's menu does not follow the shared launcher's `docs/IN_GAME_MENU.md` and `docs/RULES.md` yet. The menu
+is the Saturn toolkit's, drawn by recomp-common, a library of someone else's that the standard says is changed at its
+source and never in a copy; all of this is the same in the maintainer's other Saturn recomps, and was so in v0.1.8:
+
+- **Keys and buttons cannot be changed** by a player: not on this launcher's Controls page, which shows them, and not
+  in the menu, which has no Keyboard keys or Controller buttons page. The game reads them from `settings.ini`
+  (`[keyboard1]`, `[gamepad1]`: `satrecomp/port/bindings.h`), where only the toolkit's own launcher (`python
+  tools/dev.py launcher`) writes them. Under the rules that is a hidden setting. The shared launcher's Controls page
+  says they are set in the game's menu, which is not so.
+- **Rows of the menu alone.** Speed and Mute (Gameplay) are for one run and in no other place; the standard's are
+  Game speed and Volume, kept, in all three places. Set reset point and Go to reset point (Gameplay) and CRT
+  picture (Display: the picture's size and place on a CRT, set on the CRT itself) are commands, not settings.
+  `tests/test_menu_settings.py` names these rows, so that another one fails the check.
+- **The keys the game keeps.** F2 and F3 set the reset point and go back to it, F4 (or P) stops the game, F8 (or O)
+  goes on a frame, F9 loads a state, − and = change the speed, and Tab opens the menu as F1 and Esc do. The
+  standard has F2 for the next scaling filter, F8 for Quick load and F9 for a problem report, keeps F3 and F4 free,
+  and puts a port's own actions on Ctrl or Shift.
+- **Words.** The command row says Save state, Load state, Reset game and Quit game (Save, Load, Reset and Quit where
+  it is narrow), without their keys; the standard says Quick save and Quick load. The texts call it the game's menu,
+  not the quick menu. Aspect ratio's "Widescreen (16:9, experimental)" has a word the standard's "Widescreen (16:9)"
+  has not.
+- **Messages.** A state saved or loaded shows no line over the game, and what fails (a state, a shader that does not
+  load) is written to the log only. The reset point's lines are in capitals.

@@ -2,7 +2,9 @@
 # Checks every push and pull request without the game: nothing from it is in the repository, so it
 # cannot be played here. It audits the files (tools/audit.sh) and builds, on Linux, macOS and Windows,
 # the program with no translated code and the launcher, and starts both: the program lists its
-# features and the launcher draws its pages to pictures. It also runs the shared launcher's checks of this game,
+# features and the launcher draws its pages to pictures. On Linux the program also lists its menu, which is checked
+# against the launcher's settings and RecompLauncher's (tests/test_menu_settings.py: every setting in three places,
+# under one name). It also runs the shared launcher's checks of this game,
 # builds the player's launchers (release/package.py, docs/LAUNCHER.md), checks what RecompLauncher would pick from
 # them, and starts the Linux one. On Linux it also downloads the shader files a setup downloads and checks them against
 # their pinned SHA-256 (tests/test_shader_files.py).
@@ -77,6 +79,10 @@ jobs:
           env SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIODRIVER=dummy "MEGAMAN8_HOME=$PWD/smoke/home" \
             build/megaman8/megaman8-launcher --screenshot smoke/page
           test "$(ls smoke/page*.png | wc -l)" -ge 3
+      # The menu's tabs, names, choices and their kept values are the launcher's and RecompLauncher's
+      - name: The menu against the launcher
+        if: runner.os == 'Linux'
+        run: MM8_PROGRAM="$PWD/build/megaman8/megaman8" python3 -B -m unittest -v tests.test_menu_settings
 
   build-windows:
     runs-on: windows-latest

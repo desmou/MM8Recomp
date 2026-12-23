@@ -1563,6 +1563,7 @@ static void Usage(const char *argv0) {
             "  --dump-decode PATH     write the SH-2 opcode decode table (used by tools/recomp.py) and exit\n"
             "  --record-blocks PATH   add every newly reached code block to this block database\n"
             "  --features A,B         enable optional features (--list-features lists them; -NAME: off)\n"
+            "  --list-menu            the in-game menu's rows: each setting's tab, name, choices and default (for tests)\n"
             "  --settings PATH        settings.ini with the player's feature choices\n"
             "  --fullscreen --scale N --mute --unthrottled\n"
             "  --shader FILE          draw through that RetroArch shader preset (.slangp), whatever the Display page says\n"
@@ -1643,6 +1644,13 @@ int main(int argc, char **argv) {
             o.cpuMode = next();
         } else if (a == "--list-features") {
             fputs(LauncherFeatureList().c_str(), stdout);
+            return 0;
+        } else if (a == "--list-menu") {
+            // (tests: the in-game menu's rows, as menu.h's ListText gives them)
+            satrecomp::RegisterGame();
+            port::RegisterPortFeatures();
+            port::StandardSettings(satrecomp::TheGame());
+            fputs(p.menu.ListText().c_str(), stdout);
             return 0;
         } else if (a == "--menu") {
             p.menuTest = next();

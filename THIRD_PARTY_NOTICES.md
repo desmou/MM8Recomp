@@ -15,7 +15,9 @@ project from 2026-12-10, all under the same license:
 - a VSync setting on the launcher;
 - a filter on the data sectors the CD drive reads, for the Japanese voices;
 - rumble that a game's sources ask for, passed to the gamepad;
-- sound that a game's sources add to the sound chip's, for Tengu Man's PlayStation tune.
+- sound that a game's sources add to the sound chip's, for Tengu Man's PlayStation tune;
+- the settings under the names, choices and tabs of the recomp launchers' standard, in the game's menu;
+- `--list-menu`, which lists the menu's rows for a test.
 
 This repository's history shows the files each one changes: `git log -- satrecomp`.
 

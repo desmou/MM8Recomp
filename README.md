@@ -152,8 +152,10 @@ game it built ran its first 600 frames with no window, but nobody has played wit
 | L, R | Q, E | Triggers |
 
 The game's own Option Mode says what each Saturn button does. Keys and buttons are changed on the
-launcher's Controllers page. While playing: Esc opens the menu, F11 switches full screen, F12 saves
-a picture; F5 and F9 save and load a state, and P pauses.
+Controllers page of the toolkit's own launcher (`python tools/dev.py launcher`), which keeps them in
+`settings.ini`; the launcher of the releases and the game's menu have no page for them yet
+([docs/LAUNCHER.md](docs/LAUNCHER.md#not-there-yet)). While playing: Esc opens the menu, F11 switches
+full screen, F12 saves a picture; F5 and F9 save and load a state, and P pauses.
 
 ### Starting the game by hand
 

@@ -14,8 +14,10 @@
 #include "icon_png.h" // (the game's icon: its repository's assets/icon)
 #endif
 #include "../recomp-common/settings.h"
+#include "../recomp-common/text.h"
 
 #include <algorithm>
+#include <cstring>
 #include <iterator>
 #include <string>
 
@@ -67,7 +69,170 @@ void Menu::Open(bool withStates) {
     m_menu.Open();
 }
 
-void Menu::Configure(bool withStates) {
+std::string Menu::ListText() {
+    std::string text;
+    Configure(true, &text);
+    return text;
+}
+
+// What ListText gives: the menu's rows from what Configure hands the shared menu
+std::string Menu::Listed(const recomp::MenuConfig &config) const {
+    // (words the menu's font cannot draw: it would show "?" for such a character)
+    std::vector<std::string> undrawn;
+    const auto drawn = [&undrawn](const std::string &words) {
+        const recomp::text::Glyph none = recomp::text::GlyphOf('?');
+        for (size_t at = 0; at < words.size();) {
+            size_t bytes = 1;
+            const uint32_t c = recomp::text::Decode(words.data() + at, words.size() - at, bytes);
+            const bool question = words[at] == '?';
+            at += bytes ? bytes : 1;
+            const recomp::text::Glyph glyph = recomp::text::GlyphOf(c);
+            if (c >= 32 && !question && !memcmp(&glyph, &none, sizeof glyph)) {
+                if (std::find(undrawn.begin(), undrawn.end(), words) == undrawn.end()) {
+                    undrawn.push_back(words);
+                }
+                return;
+            }
+        }
+    };
+    const auto parentOf = [&config](const std::string &name) -> std::string {
+        for (const recomp::MenuPage &page : config.pages) {
+            if (page.name == name) {
+                return page.parent;
+            }
+        }
+        return {};
+    };
+    // The tab a page's rows are on: the tab that has the page, or the page above it ("": the first tab)
+    const auto tabOf = [&](std::string page) -> size_t {
+        for (int depth = 0; depth < 8 && !page.empty(); depth++, page = parentOf(page)) {
+            for (size_t t = 0; t < config.tabs.size(); t++) {
+                const std::vector<std::string> &pages = config.tabs[t].pages;
+                if (std::find(pages.begin(), pages.end(), page) != pages.end()) {
+                    return t;
+                }
+            }
+        }
+        return 0;
+    };
+    std::vector<std::string> lines(config.tabs.size());
+    const auto only = [&](size_t tab, const std::string &title) {
+        drawn(title);
+        lines[tab] += "only\t" + config.tabs[tab].name + "\t" + title + "\n";
+    };
+    const bool speed = !config.speeds.empty(), mute = config.muted && config.setMuted;
+    // (the Speed and Mute rows at the head of a page)
+    for (const recomp::MenuPage &page : config.pages) {
+        for (const recomp::MenuRow::Kind kind : page.rows) {
+            if (kind == recomp::MenuRow::Speed && speed) {
+                only(tabOf(page.name), "Speed");
+            } else if (kind == recomp::MenuRow::Mute && mute) {
+                only(tabOf(page.name), "Mute");
+            }
+        }
+    }
+    for (size_t row = 0; row < config.features.size(); row++) {
+        const recomp::MenuFeature &feature = config.features[row];
+        const std::string name = row < m_ids.size() ? m_ids[row] : "";
+        const size_t tab = tabOf(feature.category);
+        if (ReadOnly(name)) {
+            only(tab, feature.title);
+            continue;
+        }
+        // (the number kept for a choice as shown: ShownOrder)
+        const std::vector<int> &order = ShownOrder(name);
+        const auto number = [&](int shown) { return shown >= 0 && static_cast<size_t>(shown) < order.size() ? order[static_cast<size_t>(shown)] : shown; };
+        const std::vector<std::string> choices = feature.choices.empty() ? std::vector<std::string>{"Off", "On"} : feature.choices;
+        std::string line = "setting\t" + config.tabs[tab].name + "\t" + feature.title + "\t" + name + "\t" +
+                           std::to_string(number(config.defaultValue ? config.defaultValue(row) : 0)) + "\t";
+        for (size_t shown = 0; shown < choices.size(); shown++) {
+            line += (shown ? "|" : "") + choices[shown] + "=" + std::to_string(number(static_cast<int>(shown)));
+            drawn(choices[shown]);
+        }
+        lines[tab] += line + "\t" + (NextStart(name) ? "next start" : "") + "\n";
+        drawn(feature.title);
+        drawn(feature.description);
+    }
+    for (const recomp::MenuCommand &command : config.commands) {
+        if (!command.category.empty()) {
+            only(tabOf(command.category), command.title);
+            drawn(command.description);
+        }
+    }
+    // (a page under a tab's page, with something on it: a row that opens it)
+    for (const recomp::MenuPage &page : config.pages) {
+        const bool filled = std::any_of(config.features.begin(), config.features.end(), [&](const recomp::MenuFeature &f) { return f.category == page.name; }) ||
+                            std::any_of(config.commands.begin(), config.commands.end(), [&](const recomp::MenuCommand &c) { return c.category == page.name; });
+        if (!page.parent.empty() && filled) {
+            only(tabOf(page.parent), page.name + " >");
+        }
+    }
+    const auto named = [](const recomp::MenuRow &row) -> std::string {
+        switch (row.kind) {
+        case recomp::MenuRow::Save: return "Save state";
+        case recomp::MenuRow::Load: return "Load state";
+        case recomp::MenuRow::Slot: return "Slot";
+        case recomp::MenuRow::Speed: return "Speed";
+        case recomp::MenuRow::Mute: return "Mute";
+        case recomp::MenuRow::Action: return row.title;
+        case recomp::MenuRow::Page: return row.title + " >";
+        case recomp::MenuRow::Quit: return "Quit game";
+        case recomp::MenuRow::Resume: return "Resume";
+        case recomp::MenuRow::Reset: return "Reset game";
+        case recomp::MenuRow::ResetOptions: return "Reset all options";
+        default: return {};
+        }
+    };
+    const auto shown = [&](const recomp::MenuRow &row) {
+        if (row.kind == recomp::MenuRow::Speed) {
+            return speed;
+        }
+        if (row.kind == recomp::MenuRow::Mute) {
+            return mute;
+        }
+        if (row.kind == recomp::MenuRow::Page) {
+            // (a page with nothing on it has no row)
+            return std::any_of(config.features.begin(), config.features.end(), [&](const recomp::MenuFeature &f) { return f.category == row.title; }) ||
+                   std::any_of(config.commands.begin(), config.commands.end(), [&](const recomp::MenuCommand &c) { return c.category == row.title; });
+        }
+        return !named(row).empty();
+    };
+    for (size_t t = 0; t < config.tabs.size(); t++) {
+        for (const recomp::MenuRow &row : config.tabs[t].rows) {
+            if (row.kind == recomp::MenuRow::Pages) {
+                for (const recomp::MenuCommand &command : config.commands) {
+                    if (command.category.empty()) {
+                        only(t, command.title);
+                        drawn(command.description);
+                    }
+                }
+            } else if (shown(row)) {
+                only(t, named(row));
+                drawn(row.description);
+            }
+        }
+    }
+    std::string text;
+    for (size_t t = 0; t < config.tabs.size(); t++) {
+        if (!lines[t].empty()) {
+            drawn(config.tabs[t].name);
+            text += "tab\t" + config.tabs[t].name + "\n" + lines[t];
+        }
+    }
+    text += "bar\tBack\n";
+    for (const recomp::MenuRow &row : config.bar) {
+        if (shown(row)) {
+            text += "bar\t" + named(row) + "\n";
+        }
+    }
+    text += "bar\tResume\n";
+    for (const std::string &words : undrawn) {
+        text += "font\t" + words + "\n";
+    }
+    return text;
+}
+
+void Menu::Configure(bool withStates, std::string *list) {
     m_configured = true;
     m_withStates = withStates;
     namespace layout = recomp::layout;
@@ -268,6 +433,9 @@ void Menu::Configure(bool withStates) {
                                        "Files already there are written over."});
         config.commands.push_back({"Pictures", "Show pictures folder",
                                    "Opens " + folder + " (where Export pictures writes) in your file manager."});
+    }
+    if (list) {
+        *list = Listed(config);
     }
     m_menu.Configure(std::move(config));
 }

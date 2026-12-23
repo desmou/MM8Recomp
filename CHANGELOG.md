@@ -102,6 +102,18 @@
   Voices changed there. In runs with no window over the first 4,000 frames, Voices English with that disc is the
   same, frame for frame, as no Japanese disc, and Voices Japanese is not. Not checked: the voices by ear, a play
   past the first 600 frames, or a controller.
+- **A check that the menu is the launcher's**, which the recomp launchers' standard asks of a game
+  (`docs/IN_GAME_MENU.md`). The game lists its menu's rows with `--list-menu` (toolkit: `port/menu.cpp`), and
+  `tests/test_menu_settings.py` holds them against this launcher's settings and `recomplauncher.json`: the
+  standard's tabs in its order, each of the fifteen settings on the same tab, at the same place, under the same
+  name, with the same choices in the same order, each kept as the same value of `settings.ini`, the same default,
+  and every word drawn by the menu's font. It needs a built game (`MM8_PROGRAM`); CI runs it on Linux. A
+  developer option only: nothing a player sees changes.
+- The Read me and `docs/LAUNCHER.md` no longer say that keys and buttons are changed in the game's menu or on a
+  page of the players' launcher, which was never so: only the toolkit's own launcher changes them.
+  `docs/LAUNCHER.md` (Not there yet) now lists where the menu does not follow the standard yet: no page for the
+  keys, Speed and Mute in the menu alone, the keys the game keeps, the command row's words, and what shows no
+  message.
 
 ## 0.1.8
 

@@ -94,10 +94,20 @@ public:
     void Draw(uint32_t *pixels, int width, int height) const {
         m_menu.Draw(pixels, width, height);
     }
+    // For tests (--list-menu): the menu as it is laid out, tab by tab, a row a line with tabs between its parts.
+    //   tab      NAME
+    //   setting  TAB  TITLE  NAME  DEFAULT  CHOICE=NUMBER|...  WHEN   a setting: its settings.ini name, each choice as
+    //                                                               shown with the number kept for it, the default's
+    //                                                               number, and "next start" when it is used then
+    //   only     TAB  TITLE                                         a row the menu alone has (Speed, an action, a page)
+    //   bar      TITLE                                              the command row, left to right
+    //   font     WORDS                                              words with a character the menu's font cannot draw
+    std::string ListText();
 
 private:
     // Tells the shared menu what this one has: its rows, the features, the speeds
-    void Configure(bool withStates);
+    void Configure(bool withStates, std::string *list = nullptr);
+    std::string Listed(const recomp::MenuConfig &config) const;
     // (the speeds alone, so that - and = work before the menu is first opened)
     void ConfigureSpeeds();
 
