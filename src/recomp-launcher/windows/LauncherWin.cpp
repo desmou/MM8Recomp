@@ -1029,9 +1029,13 @@ void refresh(const wchar_t* message = nullptr) {
     EnableWindow(saves_button, !standalone);
     SetWindowTextW(display_hint, locked ? L"Display settings unlock after disc setup." : GAME_DISPLAY_HINT_W);
     if (graphics_hint) SetWindowTextW(graphics_hint, locked ? L"Graphics settings unlock after disc setup." : GAME_GRAPHICS_HINT_W);
-    if (interface_hint) SetWindowTextW(interface_hint, locked ? L"Interface settings unlock after disc setup." : L"");
-    if (audio_hint) SetWindowTextW(audio_hint, locked ? L"Audio settings unlock after disc setup." : L"");
-    if (accessibility_hint) SetWindowTextW(accessibility_hint, locked ? L"Accessibility settings unlock after disc setup." : L"");
+    // (these say what is missing for a choice that needs another disc: disc_notes)
+    auto needs = [](Page page) { return wide(game_discs::page_note(static_cast<int>(page), kept_discs())); };
+    if (interface_hint)
+        SetWindowTextW(interface_hint, locked ? L"Interface settings unlock after disc setup." : needs(Page::Interface).c_str());
+    if (audio_hint) SetWindowTextW(audio_hint, locked ? L"Audio settings unlock after disc setup." : needs(Page::Audio).c_str());
+    if (accessibility_hint)
+        SetWindowTextW(accessibility_hint, locked ? L"Accessibility settings unlock after disc setup." : needs(Page::Accessibility).c_str());
     SetWindowTextW(game_hint, locked ? L"Gameplay settings unlock after disc setup." : L"");
     SetWindowTextW(controls_hint, locked ? L"Complete disc setup to edit your keys." : GAME_TEXT_CONTROLS_UNLOCKED_W);
     view::set_install_state(installed && disc, current, standalone, portable);

@@ -25,6 +25,13 @@ order, after its command row.
 - A tab with nothing on it for a game is left out, in all three places. On this launcher today that means Audio and
   Accessibility, which show only when a game puts one of its own settings there.
 - Never give a game a tab of its own, rename a tab or change the order. A new kind of setting fits one of these tabs.
+- **Cheats** is a page opened from Gameplay, not a tab: a **Cheats…** button on the launcher's Gameplay tab, a
+  **Cheats >** row in the in-game menu. What makes a game easier than it was made goes there (infinite health, infinite
+  lives), never among a tab's own settings. A cheat is an ordinary setting, in all three places (RecompLauncher's under
+  the group Gameplay), and is off by default. A game with none has no such button or row. The launcher's page has room
+  for 6 (`OPENED` in `tools/recomp_profile.py`).
+- What a game unlocks for a secret button code is done once, so it is not a setting: only the in-game menu's Cheats page
+  offers it (`IN_GAME_MENU.md`).
 - When it is not clear where a setting goes, put it where a player would look for it first, whichever part of the
   program carries it out. The three easily confused tabs: **Display** decides how the game's image reaches the screen,
   **Graphics** how that image is made, **Interface** what information is drawn over it.
@@ -73,6 +80,7 @@ by the rules above and add it here.
 | Text and menus | Graphics | | How the game's 2D is drawn at a higher internal resolution. |
 | Anti-aliasing | Graphics | Off / 2× MSAA / … | Not "Antialiasing". |
 | Texture filtering | Graphics | Original / 2× anisotropic / … | Not "Anisotropic filtering". |
+| Texture pack | Graphics | Off / On | A folder of pictures drawn in place of the game's textures. On is the default: without a pack nothing changes. Not "HD textures", "Texture replacement". |
 | Motion blur | Graphics | | |
 | Mesh as transparency | Graphics | Off / On | A checkerboard the console drew for see-through things, drawn see-through. |
 | FPS counter | Interface | Off / On, or this launcher's three | Not "Show FPS", "Performance overlay". |
@@ -84,9 +92,11 @@ by the rules above and add it here.
 | Controller | Controls | Automatic / each controller the game knows | Which of the console's controllers the game is given, such as its pad or its analog pad. Not "Pad type", "Input device". |
 | Touch controls | Controls | Automatic / On / Off | The buttons drawn on a touch screen. Automatic: shown until a controller or a key is used. |
 | Volume, Music volume | Audio | 0% … 100% in steps of 10 | 0% is mute. |
+| Voices | Audio | English / Japanese / … | The language the characters speak; the text stays as it is. Used at once where the game can change it as it runs (from the next scene or film), or else when the game next starts; the setting says which. Where a language comes from another disc of the player's, the setting says so until that disc is added on Build & updates. Not "Undub", "Audio language", "Dub". |
 | Difficulty | Gameplay | Original / … | |
 | Game speed | Gameplay | … / Original / … | |
 | Free camera | Gameplay | | The camera counts as gameplay. |
+| Infinite health | Gameplay > Cheats | Off / On | Every hit is healed at once, to the character's own full health. The description says what still ends a life, such as a fall. Not "God mode", "Invincibility" (which is no hits at all). |
 
 ## Adding a setting
 

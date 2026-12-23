@@ -111,6 +111,19 @@ inline std::string note(const core::disc::Chosen& discs) {
     }
     return out;
 }
+// What a settings page says under its settings while a choice there has none of the discs it needs (disc_notes).
+inline std::string page_note(int page, const core::disc::Chosen& discs) {
+    if (!in_play || !several || !there(discs.chosen)) return {};
+    for (const auto& n : game::commands::disc_notes) {
+        if (n.page != page) continue;
+        const auto enough = split(n.discs);
+        for (const auto& p : placed(discs))
+            for (const auto& name : enough)
+                if (p.name == name) return {};
+        return std::string(n.text);
+    }
+    return {};
+}
 // The Build page's list: each disc, and where it was found (the one chosen, one added by hand, one beside it) or not.
 // Each disc's line in three parts: its label, the file found for it (or what was not), where it was found.
 struct Entry {

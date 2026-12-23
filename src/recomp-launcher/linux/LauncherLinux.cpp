@@ -1283,10 +1283,11 @@ void frame(SDL_Renderer* renderer, float width, float height) {
         if (console_note) view::label(game::art::text_graphics_note, 376, 446, 548, 28);
     } else if (page == Page::Audio || page == Page::Interface || page == Page::Accessibility) {
         const int hint = settings_rows(page, 125, fields_on) + 3;
-        if (locked)
-            view::label(page == Page::Audio ? "Audio settings unlock after disc setup."
-                        : page == Page::Interface ? "Interface settings unlock after disc setup."
-                                                  : "Accessibility settings unlock after disc setup.", 376, hint, 562, 489 - hint);
+        // (unlocked, what is missing for a choice that needs another disc: disc_notes)
+        view::label(!locked ? game_discs::page_note(static_cast<int>(page), kept_discs())
+                    : page == Page::Audio ? "Audio settings unlock after disc setup."
+                    : page == Page::Interface ? "Interface settings unlock after disc setup."
+                                              : "Accessibility settings unlock after disc setup.", 376, hint, 562, 489 - hint);
     } else if (page == Page::Gameplay) {
         // the game's own settings first, then its saves and the keys that belong to the program
         const int top = settings_rows(Page::Gameplay, 125, fields_on);

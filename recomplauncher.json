@@ -48,7 +48,7 @@
     "args": ["--prepare-content", "--game={input:game}", "--other-disc={input:psx}", "--other-disc={input:psx_japan}",
              "--other-disc={input:voices}"],
     "label": "Download build tools and build the game from your disc",
-    "done": ["{data}/Installations/3b8267c5a733f61a/T-1216H/ready"]
+    "done": ["{data}/Installations/1af08c056174ed9a/T-1216H/ready"]
   },
   "saves": ["{data}/saves", "{data}/settings.ini"],
   "folders": {

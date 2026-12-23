@@ -77,6 +77,8 @@ PAGES = {"Gameplay": 2, "Controls": 2, "Display": 0, "Graphics": 3, "Audio": 6, 
 CONSOLE_NAMES = ("ps2", "ps1", "saturn")
 # The pages settings can be on, numbered as core::Page and launcher_view::Page number them.
 PAGE_NUMBERS = {"gameplay": 1, "controls": 2, "display": 3, "graphics": 4, "audio": 5, "interface": 6, "accessibility": 7}
+# The tabs whose note is empty once the settings unlock, which disc_notes may fill.
+NOTE_PAGES = {name: PAGE_NUMBERS[name] for name in ("audio", "interface", "accessibility")}
 # How many settings each tab has room for (42 apart from y 125, above its note; 36 apart for eight, 34 for nine, which
 # leaves Display's note three lines); Controls' start below its cards or table, and go four across where one under
 # another would leave its note no room.
@@ -263,7 +265,7 @@ def check(profile):
                                          "settings", "texts", "setup_space", "art", "disc_formats", "build_time",
                                          "documents", "console", "discs", "source_bundle", "maintainer_folder",
                                          "build_sources", "carried", "controls_table", "editions", "chosen_in_drive",
-                                         "other_disc_formats"}
+                                         "other_disc_formats", "disc_notes"}
     if set(profile) - known:
         raise ValueError(f"{PROFILE}: unknown keys {sorted(set(profile) - known)}")
     for key in TEXT + own_text:
@@ -316,6 +318,7 @@ def check(profile):
     if "chosen_in_drive" in profile and (not isinstance(profile["chosen_in_drive"], bool) or len(discs(profile)) < 2
                                          or not console(profile).get("disc_items")):
         raise ValueError(f"{PROFILE}: chosen_in_drive is true or false, for a game of several discs read while it runs")
+    disc_notes(profile)
     table = profile.get("controls_table")
     if table is not None:
         count = len(table["columns"]) if isinstance(table, dict) and isinstance(table.get("columns"), list) else 0
@@ -632,6 +635,29 @@ def disc_noun(profile):
 
 def disc_words(profile):
     return DISC_WORDS[tuple(profile["disc_formats"])]
+
+
+def disc_notes(profile):
+    """What a tab says under its settings while a choice there has none of the discs it needs, for a game with other discs
+    it reads while it runs: each the tab (one whose note is otherwise empty), the discs of which one is enough, and the
+    sentence."""
+    given = profile.get("disc_notes", [])
+    if not isinstance(given, list):
+        raise ValueError(f"{PROFILE}: disc_notes lists notes")
+    if given and (len(discs(profile)) < 2 or not console(profile).get("disc_items")):
+        raise ValueError(f"{PROFILE}: disc_notes is for a game of several discs read while it runs")
+    others = {d["name"] for d in discs(profile) if not d["required"]}
+    for n, note in enumerate(given):
+        if not isinstance(note, dict) or set(note) != {"page", "discs", "text"}:
+            raise ValueError(f"{PROFILE}: disc_notes[{n}] has a page, discs and a text")
+        if note["page"] not in NOTE_PAGES:
+            raise ValueError(f"{PROFILE}: disc_notes[{n}].page is one of {list(NOTE_PAGES)}")
+        if not isinstance(note["discs"], list) or not note["discs"] or any(d not in others for d in note["discs"]):
+            raise ValueError(f"{PROFILE}: disc_notes[{n}].discs names some of the discs setup does not need")
+        _text(note["text"], f"disc_notes[{n}].text")
+    if len({note["page"] for note in given}) != len(given):
+        raise ValueError(f"{PROFILE}: disc_notes has one note for a page")
+    return given
 
 
 def other_disc_formats(profile):
@@ -1178,6 +1204,10 @@ def commands_header(profile=None):
               "// The images looked at beside it and offered by Add disc for the other discs (other_disc_formats: those the",
               "// game reads for them, when it reads more kinds than setup does).",
               _array("std::string_view", "other_disc_formats", [_c(x) for x in other_disc_formats(p)]),
+              "// What a page (core::Page) says under its settings while none of these discs ('|' between) is there (disc_notes).",
+              "struct DiscNote { int page; std::string_view discs, text; };",
+              _array("DiscNote", "disc_notes", ["DiscNote{" + ", ".join([str(NOTE_PAGES[d["page"]]), _c("|".join(d["discs"])),
+                                                                         _c(d["text"])]) + "}" for d in disc_notes(p)]),
               "// Where Home's serial line is: above the picture (36) or on it, above the heading (381).",
               f"inline constexpr int home_serial_y = {int(c.get('home_serial_y', 36))};",
               f"inline constexpr bool ansi_paths = {'true' if c.get('ansi_paths') else 'false'};",

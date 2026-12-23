@@ -369,6 +369,25 @@ class Profile(unittest.TestCase):
         bad["other_disc_formats"] = ["iso"]
         with self.assertRaises(ValueError):
             recomp_profile.check(bad)
+        # (what a tab says while a choice there has none of the discs it needs)
+        self.assertIn("inline constexpr std::array<DiscNote, 0> disc_notes{{}};", header)
+        noted = saturn()
+        noted["disc_notes"] = [{"page": "audio", "discs": ["disc2"], "text": "The other voices need Disc 2."}]
+        self.assertIn('std::array<DiscNote, 1> disc_notes{{DiscNote{5, "disc2", "The other voices need Disc 2."}}};',
+                      recomp_profile.commands_header(recomp_profile.check(noted)).decode())
+        note = noted["disc_notes"][0]
+        for what, change in {"a tab with a note of its own": [{**note, "page": "graphics"}],
+                             "a disc setup needs": [{**note, "discs": ["disc1"]}], "no such disc": [{**note, "discs": ["disc9"]}],
+                             "no disc": [{**note, "discs": []}], "no text": [{**note, "text": ""}],
+                             "two for a tab": [note, note], "an unknown key": [{**note, "label": "x"}], "not a list": note}.items():
+            bad = saturn()
+            bad["disc_notes"] = change
+            with self.subTest(what), self.assertRaises(ValueError):
+                recomp_profile.check(bad)
+        bad = example()
+        bad["disc_notes"] = [note]
+        with self.assertRaises(ValueError):
+            recomp_profile.check(bad)
         # (of several discs, the player is asked for the first by its label; of one, for the disc)
         self.assertIn('#define GAME_DISC_NOUN "Disc 1"', recomp_profile.linux_header(two).decode())
         self.assertIn('#define GAME_DISC_NOUN_W L"Disc 1"', recomp_profile.header(two).decode())

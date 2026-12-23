@@ -537,13 +537,31 @@ for name in [n for n in vars(LinuxLauncher) if n.startswith("test_")]:
 
 
 class SaturnInDrive(SaturnLauncher):
-    """The same game with chosen_in_drive: the disc chosen is given first, in the first disc's place; and a text for the
-    status line while Disc 2 is the one chosen."""
+    """The same game with chosen_in_drive: the disc chosen is given first, in the first disc's place; a text for the
+    status line while Disc 2 is the one chosen; and a setting on Audio whose other choice needs Disc 2."""
     @staticmethod
     def shape():
         profile = {**test_profile.saturn(), "chosen_in_drive": True}
         profile["discs"][1]["chosen"] = "Play starts at Disc 2's title."
+        del profile["discs"][1]["missing"]
+        profile["settings"].append({
+            "name": "voices", "label": "Voices", "page": "audio", "slot": 0, "store": "file", "file": "settings.ini",
+            "key": "features.voices", "choices": [{"label": "English", "value": "0", "play": "english"},
+                                                  {"label": "Japanese", "value": "1", "play": "japanese"}], "default": "0"})
+        profile["disc_notes"] = [{"page": "audio", "discs": ["disc2"], "text": "Japanese needs Disc 2."}]
         return profile
+
+    def test_a_note_while_a_disc_is_missing(self):
+        self.discs("note")
+        shots = {}
+        self.sh("note", '"$D/$P" setup "$D/Diver (Disc 1).iso"')
+        for when, first in (("there", ":"), ("away", 'mv "$D/Diver (Disc 2).iso" "$T/away.iso"'),
+                            ("back", 'mv "$T/away.iso" "$D/Diver (Disc 2).iso"')):
+            self.sh("note", f'{first}; "$HOME/.local/bin/$P" --screenshot "$T/{when}"')
+            shots[when] = {page: self.sh("note", f'cksum < "$T/{when}-{page}.png"') for page in ("audio", "graphics")}
+        self.assertNotEqual(shots["there"]["audio"], shots["away"]["audio"])
+        self.assertEqual(shots["there"]["graphics"], shots["away"]["graphics"])
+        self.assertEqual(shots["there"], shots["back"])
 
     def test_chosen_disc_first(self):
         self.discs("drive")
