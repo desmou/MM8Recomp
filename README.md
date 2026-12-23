@@ -64,7 +64,8 @@ but Window size, CRT output and CRT screen take effect when the game next starts
 | Graphics | Scaling filter (Sharp, Smooth, CRT and scanline shaders, xBRZ, ScaleFX, your own), High-quality movies |
 | Audio | Japanese voices, Tengu Man's stage music |
 
-Window size counts times the Saturn's 240 lines, written 2x to 6x: the menu's letters have no ×.
+Window size counts times the Saturn's 240 lines, written 2x to 6x: the menu's letters have no ×,
+and the standard writes x then.
 
 ## The disc
 
