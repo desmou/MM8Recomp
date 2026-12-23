@@ -47,9 +47,10 @@ Saturn.
   undub: [docs/JAPANESE_VOICES.md](docs/JAPANESE_VOICES.md)). A PlayStation disc also gives Tengu Man's
   stage the PlayStation's tune for it, a different one from the Saturn's; Tengu Man's stage music on the
   Audio tab switches between the two.
-- **What satrecomp gives every port:** a launcher, a menu in the game (Esc), keys and gamepads set
-  up to your liking, run-ahead against input lag, save states, pause and speed
-  ([satrecomp/docs/FEATURES.md](satrecomp/docs/FEATURES.md)).
+- **What satrecomp gives every port:** a menu in the game (Esc), run-ahead against input lag, save
+  states, pause and speed ([satrecomp/docs/FEATURES.md](satrecomp/docs/FEATURES.md)). Its own
+  launcher also sets the keys and a gamepad's buttons; the launcher of the releases does not yet
+  ([Controls](#controls)).
 
 ## Settings
 

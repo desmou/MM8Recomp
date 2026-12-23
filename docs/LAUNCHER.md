@@ -100,6 +100,8 @@ and 2.6 GB unpacked, with its own compiler and system root, so nothing from your
 ## The pages
 
 - **Home**: Choose disc…, Build game or Play, whichever is next, and how far a build is.
+- **Gameplay**: where the game saves, Open saves folder, and the keys the game keeps while playing. None of this
+  game's settings is there.
 - **Controls**: Rumble (Off, Low, Medium, High), Run-ahead (Off, 1 frame, 2 frames), Touch controls (Automatic, On,
   Off), and what each Saturn button is on a keyboard and on a gamepad.
 - **Display**: Window mode (Windowed, Fullscreen, Borderless), Window size (2x to 6x), Scaling mode (Fit, Whole
@@ -252,8 +254,8 @@ source and never in a copy; all of this is the same in the maintainer's other Sa
 - **Keys and buttons cannot be changed** by a player: not on this launcher's Controls page, which shows them, and not
   in the menu, which has no Keyboard keys or Controller buttons page. The game reads them from `settings.ini`
   (`[keyboard1]`, `[gamepad1]`: `satrecomp/port/bindings.h`), where only the toolkit's own launcher (`python
-  tools/dev.py launcher`) writes them. Under the rules that is a hidden setting. The shared launcher's Controls page
-  says they are set in the game's menu, which is not so.
+  tools/dev.py launcher`) writes them. Under the rules that is a hidden setting. The shared launcher's Controls page,
+  and its help on Linux, say they are set in the game's menu, which is not so.
 - **Rows of the menu alone.** Speed and Mute (Gameplay) are for one run and in no other place; the standard's are
   Game speed and Volume, kept, in all three places. Set reset point and Go to reset point (Gameplay) and CRT
   picture (Display: the picture's size and place on a CRT, set on the CRT itself) are commands, not settings.

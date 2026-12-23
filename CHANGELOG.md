@@ -113,7 +113,17 @@
   page of the players' launcher, which was never so: only the toolkit's own launcher changes them.
   `docs/LAUNCHER.md` (Not there yet) now lists where the menu does not follow the standard yet: no page for the
   keys, Speed and Mute in the menu alone, the keys the game keeps, the command row's words, and what shows no
-  message.
+  message. `docs/LAUNCHER.md` and the release's notes now name the launcher's Gameplay page.
+- Checked again with the menu's check in (`dist/0.1.9-7a5be2f3ae3c9f67`, toolkit copy 903deb9) on 2026-12-23,
+  in test folders on Windows 11 and in WSL (Ubuntu 24.04). From the real 0.1.8, a Portable folder updated as
+  0.1.8's updater starts this version (built again in 157 s), and an installation on Linux (149 s), with the
+  same earlier settings as above: the settings moved, Voices Japanese, the save byte for byte, `--verify`.
+  RecompLauncher's setup from an empty folder, which downloaded the shader files (2.7 min), `--verify`. Each of
+  the three games has librashader and the 77 shader files beside it; the update's game on Windows and on Linux
+  drew Sharp, CRT Royale and CRT Geom in runs with no window. `tests/test_menu_settings.py` passes against both
+  of those games (on Linux with the system's Python 3.12, as CI runs it), and the fresh setup's game lists the
+  same menu. Windows Defender found nothing in the package's folder. Not checked: by eye in a window, by ear, a
+  play past the first 600 frames, a controller; and CI, which has not run on this branch.
 
 ## 0.1.8
 
