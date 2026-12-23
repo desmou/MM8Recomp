@@ -6,7 +6,7 @@
   version 2, taken into `src/recomp-launcher`; `release/game.json` is this game's part: its colours, title,
   the Home page's planet, icon, the Saturn's buttons on Controls, the four discs and its settings). Its settings
   are on the tabs every recomp has: Display (Window mode, Aspect ratio, Smooth motion, VSync, Scaling), Graphics
-  (High-quality movies), Audio (Japanese voices, Tengu Man's stage music), Controls and Build & updates. All but
+  (High-quality movies), Audio (Voices, Tengu Man's stage music), Controls and Build & updates. All but
   Window mode are kept in the game's own `settings.ini`, so the launcher, the game's menu and RecompLauncher show
   the same choice. A choice the discs cannot give is no longer greyed out: it changes nothing until they can, as
   in the game's menu.
@@ -19,7 +19,7 @@
   launcher moves an earlier version's files there itself, once, and writes what it moved to `logs/moved.log`.
   The earlier Options page's widescreen, smooth motion and two questions move into `settings.ini`.
 - The Linux program is `mega-man-8-recomp`, in the tarball's `Mega-Man-8-Recomp/` folder.
-- RecompLauncher's settings: High-quality movies and Japanese voices are On or Off (were Yes or No), with
+- RecompLauncher's settings: High-quality movies is On or Off (was Yes or No) and Voices English or Japanese, with
   In-game setting first, on Graphics and Audio; Smooth motion's choices say "a second" (were "Hz").
 - Checked from the real 0.1.8 release with this version's launcher (`dist/0.1.9-fa49b37c38a5f13d`, shared
   launcher 5717763; the final package, shared 6ee7c72, differs in the Build page's words and its list of discs),

@@ -31,7 +31,7 @@
 // a clip the Japanese disc does not have as the table says, is left English.
 //
 // The Japanese disc is one of the player's other discs (discs.cpp): the Saturn's if they named both. Naming one is
-// what turns this on ("Japanese voices" in the menu turns it off again, from the next scene).
+// what turns this on ("Voices" in the menu turns it back to English, from the next scene).
 //
 // (A check for developers: MM8_VOICES_CHECK=1 rebuilds every bank at the drive's first read, and says how each went.)
 #include "game.h"
@@ -565,15 +565,16 @@ namespace {
 void RegisterVoices() {
     satrecomp::SetDiscSectorFilter(Filter);
     satrecomp::TheGame().features.push_back(
-        {kJapaneseVoices, "Sound", "Japanese voices",
-         "On: with a Japanese disc of the game, the spoken lines are its Japanese ones, and the movies are its Japanese "
-         "cuts; the text stays English. The Japanese Saturn disc (Rockman 8, T-1214G) gives all of the lines; the Japanese "
-         "PlayStation disc (Rockman 8: Metal Heroes, SLPS-00630) the scenes' lines, and with it the movies' pictures are "
-         "always the PlayStation's. Add your discs on the launcher's Build & updates page, or name them in the "
-         "environment variable MM8_DISCS or in a file discs.txt beside settings.ini (without one the English voices are "
-         "heard). Off: the English voices. A change is heard from the next scene or movie.",
+        {kJapaneseVoices, "Sound", "Voices",
+         "The language the characters speak; the text stays English. Japanese: with a Japanese disc of the game, the "
+         "spoken lines are its Japanese ones, and the movies are its Japanese cuts. The Japanese Saturn disc (Rockman 8, "
+         "T-1214G) gives all of the lines; the Japanese PlayStation disc (Rockman 8: Metal Heroes, SLPS-00630) the "
+         "scenes' lines, and with it the movies' pictures are always the PlayStation's. Add your discs on the launcher's "
+         "Build & updates page, or name them in the environment variable MM8_DISCS or in a file discs.txt beside "
+         "settings.ini (until then the voices are English). A change is heard from the next scene or movie; in the "
+         "sounds every stage shares, when the game next starts.",
          0,
-         {"On", "Off"}});
+         {"Japanese", "English"}});
 }
 
 } // namespace mm8

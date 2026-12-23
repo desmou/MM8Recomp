@@ -6,7 +6,7 @@
 //     the opening; their Japanese sound (movie_sound.cpp); the scenes' Japanese lines (voices.cpp)
 //   Rockman 8 for the Saturn (Japan, T-1214G): all of the Japanese lines, and the Japanese cuts of the movies
 //
-// Two choices say what is made of them, "PlayStation movies" and "Japanese voices" (parts.h); a choice no disc
+// Two choices say what is made of them, "High-quality movies" and "Voices" (parts.h); a choice no disc
 // named can give does nothing.
 //
 // They are named by the environment variable MM8_DISCS (paths, one to a line or between | signs), or by the lines

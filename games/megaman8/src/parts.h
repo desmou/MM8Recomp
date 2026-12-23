@@ -22,8 +22,8 @@ enum class OtherDisc { UsaPlayStation, JapanPlayStation, JapanSaturn };
 // That disc, open; nullptr: the player named none
 PsxDisc *Disc(OtherDisc which);
 
-// The two choices (0 is On, as every choice is at first): the PlayStation's pictures of the movies, and the
-// Japanese voices
+// The two choices (0, as every choice is at first, is what the player's other discs give): the PlayStation's pictures of
+// the movies (0 On, 1 Off), and the voices (0 Japanese, 1 English)
 constexpr char kPlayStationMovies[] = "movie_pictures";
 constexpr char kJapaneseVoices[] = "japanese_voices";
 

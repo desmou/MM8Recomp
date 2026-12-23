@@ -78,7 +78,7 @@ A launcher before v0.1.9 kept everything in `%LOCALAPPDATA%\Mega Man 8 Recomp` (
 Recomp`), with the installed launcher alone in `%LOCALAPPDATA%\Programs\Mega Man 8 Recomp`. The first start of v0.1.9
 moves your files to their new place, leaves a link where the old folder was, writes every step to `logs\moved.log`,
 and says once where they went. Its Options page's choices move into the game's `settings.ini`: widescreen, smooth
-motion, and the two questions (high-quality movies, Japanese voices); its full screen choice becomes Window mode; the
+motion, and the two questions (high-quality movies; Japanese voices, now Voices); its full screen choice becomes Window mode; the
 discs it kept are read as they are. A v0.1.8 launcher takes v0.1.9 through its own updater; a v0.1.9 launcher
 downloaded and opened by hand asks to update the installed one.
 
@@ -109,8 +109,8 @@ and 2.6 GB unpacked, with its own compiler and system root, so nothing from your
 - **Graphics**: Scaling filter (Sharp, Smooth, or one of RetroArch's shaders: CRT Geom, CRT Lottes, CRT Royale, CRT
   Guest, CRT Light, four kinds of scanlines, xBRZ, ScaleFX, Your own) and High-quality movies (On or Off): a
   PlayStation disc's movies in place of the Saturn's.
-- **Audio**: Japanese voices (On or Off), and Tengu Man's stage music (PlayStation or Saturn)
-  ([OTHER_DISCS.md](OTHER_DISCS.md)).
+- **Audio**: Voices (English or Japanese), and Tengu Man's stage music (PlayStation or Saturn)
+  ([OTHER_DISCS.md](OTHER_DISCS.md)). While no Japanese disc is there, the page says that Japanese needs one.
 - **Build & updates**: Build again, Set up from disc…, Choose installation folder…, the log, the Read me, the version,
   the four discs with Add disc… and Forget added, and on Windows Check for Updates… and Check for launcher updates
   automatically.
@@ -156,7 +156,7 @@ download the new tarball and start the program in it: it offers to update the in
        [--vsync=off|on] [--crt-output=off|tv|arcade] [--crt-screen=auto|main|second|third|fourth]
        [--rumble=off|low|medium|high] [--run-ahead=off|1|2] [--touch-controls=automatic|on|off]
        [--scaling-filter=sharp|smooth|crt-geom|crt-lottes|crt-royale|crt-guest|crt-light|scanlines-light|scanlines-strong|scanlines-ossc|scanlines-dark|xbrz|scalefx|your-own]
-       [--movies=playstation|saturn] [--voices=japanese|english] [--tengu-music=playstation|saturn]
+       [--movies=playstation|saturn] [--voices=english|japanese] [--tengu-music=playstation|saturn]
 --verify [--game=DISC] [--other-disc=DISC ...]
 ```
 
@@ -172,7 +172,7 @@ names takes the place of both of yours.
 to ask the player for (the Saturn disc, and on three lines of their own the other discs, any on any line, as a `.cue`,
 the `.bin` of the first track, an `.mds` or `.mdf`, or an `.iso`), the setup step, how to start the game, where saves,
 settings and logs are, and its settings (window, aspect ratio, smooth motion, scaling, VSync on Display; high-quality
-movies on Graphics; Japanese voices and Tengu Man's stage music on Audio), each of the game's with In-game setting
+movies on Graphics; Voices and Tengu Man's stage music on Audio), each of the game's with In-game setting
 first. Its `dumps` entry is Redump's record of the disc's data track (Track 1 of T-1216H, the Anniversary Collector's
 Edition), for RecompLauncher's verified badge. Its `prepare.done` names the folder a build is made in: `python
 release/package.py --write-manifest` rewrites it when what a build is made from changes, and the packager refuses to

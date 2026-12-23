@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The movies' Japanese cuts, with "Japanese voices" on: from the Japanese Saturn disc if the player has it, or else
+// The movies' Japanese cuts, with "Voices" Japanese: from the Japanese Saturn disc if the player has it, or else
 // the sound of the Japanese PlayStation disc's.
 //
 // The Japanese Saturn disc's movies (ROCK8_0.CPK to ROCK8_4.CPK, Sega FILM) are given whole, in place of the English

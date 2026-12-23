@@ -3,11 +3,12 @@
 Part of [Mega Man 8 Recomp](../README.md).
 
 The game runs from your *Mega Man 8* (USA) Saturn disc. If you have other discs of it as well, add
-them, and answer two questions:
+them, and two settings say what is made of them, High-quality movies (On or Off) and Voices (English or
+Japanese):
 
-- **High-quality movies?** The PlayStation's pictures of the five animated scenes, which keep much
+- **High-quality movies**: the PlayStation's pictures of the five animated scenes, which keep much
   more of what moves than the Saturn's ([PSX_MOVIES.md](PSX_MOVIES.md)).
-- **Japanese voices?** The Japanese spoken lines, and the movies in Japanese; the text stays English
+- **Voices**: the Japanese spoken lines, and the movies in Japanese; the text stays English
   ([JAPANESE_VOICES.md](JAPANESE_VOICES.md)).
 
 Each disc is recognised by what it is, so it does not matter where or in what order you add them.
@@ -43,8 +44,8 @@ What the game does with the discs there are:
   Japanese one's for the four shared movies (the opening then keeps the Saturn picture).
 
 A choice your discs cannot give changes nothing until they can: without a PlayStation disc the movies are the
-Saturn's, and without a Japanese disc the voices are English. (The launcher before v0.1.9 greyed such a choice out on
-its Options page, with a line saying what it needed; the shared launcher offers each choice as the game's menu does.)
+Saturn's, and without a Japanese disc the voices are English; the launcher's Audio page says so while there is none.
+(The launcher before v0.1.9 greyed such a choice out on its Options page; this one offers it, as the game's menu does.)
 
 ## Tengu Man's stage music
 
@@ -65,16 +66,16 @@ NOW LOADING screen and starts again as the stage appears, and the PlayStation's 
 
 - **The launcher** (Windows and Linux): beside the Saturn disc (in its folder, the folders inside it or the folders
   beside it), or **Add disc…** on the Build & updates page for each ([LAUNCHER.md](LAUNCHER.md)). The two questions
-  are High-quality movies on its Graphics page and Japanese voices on its Audio page, with Tengu Man's stage music;
+  are High-quality movies on its Graphics page and Voices on its Audio page, with Tengu Man's stage music;
   all three are kept in `settings.ini`, as the game's menu keeps them. Its `--play` takes the discs as
-  `--other-disc=DISC`, the questions as `--movies=playstation|saturn` and `--voices=japanese|english`, and Tengu Man's
+  `--other-disc=DISC`, the questions as `--movies=playstation|saturn` and `--voices=english|japanese`, and Tengu Man's
   stage music as `--tengu-music=playstation|saturn`.
-- **RecompLauncher**: the game's page has a line for each disc, High-quality movies under "Graphics", and Japanese
-  voices and Tengu Man's stage music under "Audio". Any disc may go on any of the three lines.
+- **RecompLauncher**: the game's page has a line for each disc, High-quality movies under "Graphics", and Voices
+  and Tengu Man's stage music under "Audio". Any disc may go on any of the three lines.
 - **Running the game yourself**: the environment variable `MM8_DISCS` (the paths, one to a line or
   between `|` signs), or the lines of a file `discs.txt` beside `settings.ini` or in the folder the game
-  is started from (git ignores it). The questions are "High-quality movies" (Graphics tab) and "Japanese
-  voices" (Audio tab), or `--features movie_pictures=1,japanese_voices=1` to turn both off; Tengu Man's
+  is started from (git ignores it). The questions are "High-quality movies" (Graphics tab) and "Voices"
+  (Audio tab), or `--features movie_pictures=1,japanese_voices=1` for the Saturn's movies and English voices; Tengu Man's
   is "Tengu Man's stage music" (Audio tab), or `--features tengu_music=1` for the Saturn's. The names of
   earlier versions (`MM8_PSX_DISC`, `psx_disc.txt`, `MM8_VOICE_DISC`, `voice_disc.txt`) still work.
 

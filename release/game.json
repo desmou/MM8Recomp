@@ -85,7 +85,7 @@
     },
     {
       "name": "voices",
-      "label": "Japanese voices",
+      "label": "Voices",
       "page": "audio",
       "slot": 0,
       "store": "file",
@@ -94,8 +94,8 @@
       "moved_from": "japanese_voices",
       "moved_values": {"1": "0", "0": "1"},
       "choices": [
-        {"label": "On", "value": "0", "play": "--voices=japanese"},
-        {"label": "Off", "value": "1", "play": "--voices=english"}
+        {"label": "English", "value": "1", "play": "--voices=english"},
+        {"label": "Japanese", "value": "0", "play": "--voices=japanese"}
       ],
       "default": "0"
     },
@@ -112,6 +112,13 @@
         {"label": "Saturn", "value": "1", "play": "--tengu-music=saturn"}
       ],
       "default": "0"
+    }
+  ],
+  "disc_notes": [
+    {
+      "page": "audio",
+      "discs": ["psx_japan", "voices"],
+      "text": "Japanese voices need a Japanese disc of the game, the Saturn's or the PlayStation's. Add it on Build & updates; until then the voices are English."
     }
   ],
   "other_disc_formats": ["cue", "bin", "mds", "mdf", "iso"],

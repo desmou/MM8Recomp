@@ -243,14 +243,14 @@
     },
     {
       "id": "voices",
-      "label": "Japanese voices",
+      "label": "Voices",
       "group": "Audio",
-      "help": "Needs a Japanese disc. The Saturn's gives every line and the movies' Japanese cuts; the PlayStation's gives the scenes' lines, and its movies in Japanese. The text stays English.",
+      "help": "The language the characters speak; the text stays English. Japanese needs a Japanese disc: the Saturn's gives every line and the movies' Japanese cuts; the PlayStation's gives the scenes' lines, and its movies in Japanese. Without one the voices are English.",
       "in": "args",
       "choices": [
         {"label": "In-game setting", "args": []},
-        {"label": "On", "args": ["--voices=japanese"]},
-        {"label": "Off", "args": ["--voices=english"]}
+        {"label": "English", "args": ["--voices=english"]},
+        {"label": "Japanese", "args": ["--voices=japanese"]}
       ]
     },
     {
