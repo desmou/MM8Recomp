@@ -82,7 +82,10 @@
   same in a folder so deep that the shader files' paths reach 323 characters, on a PC with long paths switched
   off; a second setup answers Already built; with no archive to be had, Build again stops at once and the build
   stays and still draws. WSL (Ubuntu 22.04, 152 s): the same setup, and CRT Geom and CRT Royale drawn by the game
-  it built. The download itself was tried only from a file on this PC, since the archive was not published yet.
+  it built. Then, with the archive published the same day: `tests/test_shader_files.py` with
+  `MM8_CHECK_DOWNLOADS=1` downloaded it and found the pinned SHA-256, and a setup from the disc that downloaded it
+  itself (no `MM8_TOOL_ARCHIVES`) on Windows 11 (155 s) and in WSL (160 s), the game each built drawing Sharp, CRT
+  Royale and CRT Geom as before.
   Not checked: by eye in a window, a Linux desktop outside WSL, or a Steam Deck.
 
 ## 0.1.8
