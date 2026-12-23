@@ -2,10 +2,11 @@
 
 Part of [Mega Man 8 Recomp](../README.md).
 
-Off unless asked for. The game makes 60 pictures a second, as the Saturn did. With
-`--features smooth_motion=1`, or Smooth motion on the Display page of the menu that Esc opens, a
-picture is shown in between each two, so a 120 Hz screen gets a new picture every refresh
-(`smooth_motion=2` and `=3` make two and three in between, for 180 and 240 Hz):
+Off unless asked for. The game makes 60 pictures a second, as the Saturn did. With Frame rate's
+120 fps on the Display tab of the launcher, of the menu that Esc opens or of RecompLauncher, or
+`--features smooth_motion=1`, a picture is shown in between each two, so a 120 Hz screen gets a
+new picture every refresh (180 and 240 fps, `smooth_motion=2` and `=3`, make two and three in
+between, for 180 and 240 Hz screens):
 
 ```sh
 python tools/dev.py run -- --features smooth_motion=1
@@ -72,9 +73,9 @@ What it does not do, and what is not known:
 - By eye, only the first version has been judged, on a 120 Hz screen: better than without. The
   even steps and the shorter wait came after it and have only been measured.
 - What is seen is later than without it: the in-between picture comes first, so the frame's own
-  picture is half a frame (8 ms) later. Run-ahead (the menu's Game page) takes a frame back.
-  Outside Windows the pictures still wait their turn for the screen; how long, on another system,
-  has not been tried.
+  picture is half a frame (8 ms) later. Run-ahead (the Controls tab) takes a frame back. Outside
+  Windows the pictures still wait their turn for the screen; how long, on another system, has not
+  been tried.
 - A steady speed is told from what has been. For a few frames after a speed changes the steps are
   not yet even (in the log, a layer going from 0.375 to 0.5 dots a frame was shown at 0.2, 0.4,
   0.54 and 0.43 before it settled), and a thing that has just come into the picture is at its
@@ -83,5 +84,5 @@ What it does not do, and what is not known:
 - Anything drawn without `DrawSprite` stands still for the in-between picture; if it belonged to
   the scrolling stage it would shake against the background. The opening stage has nothing of the
   kind; other stages have not been looked at.
-- No shader (the Display page's Shader) at the same time, and none while the menu or a readout is
-  on the picture.
+- No shader (Scaling filter's, on the Graphics tab) at the same time, and none while the menu or
+  a readout is on the picture.

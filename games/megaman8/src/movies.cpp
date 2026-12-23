@@ -195,7 +195,7 @@ void RegisterMovies() {
          "moves. Add your discs on the launcher's Build & updates page, or name them in the environment variable "
          "MM8_DISCS or in a file discs.txt beside settings.ini (without one the Saturn's are shown). Off: the Saturn disc's "
          "own, but where the movies' Japanese sound is the Japanese PlayStation disc's: their pictures are then always its own. "
-         "The sound stays the Saturn disc's, or the Japanese voices' (Sound page).",
+         "The sound stays the Saturn disc's, or the Japanese voices' (Audio tab).",
          0,
          {"On", "Off"}});
 }

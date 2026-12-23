@@ -99,44 +99,43 @@ and 2.6 GB unpacked, with its own compiler and system root, so nothing from your
 ## The pages
 
 - **Home**: Choose disc…, Build game or Play, whichever is next, and how far a build is.
-- **Display**: Window mode, Aspect ratio (Original (4:3), or Widescreen (16:9, experimental):
-  [WIDESCREEN.md](WIDESCREEN.md)), Smooth motion (Off, 120, 180 or 240 a second: [SMOOTH_MOTION.md](SMOOTH_MOTION.md)),
-  VSync and Scaling (Sharp, Whole pixels, Smooth).
-- **Graphics**: High-quality movies (On or Off): a PlayStation disc's movies in place of the Saturn's.
+- **Controls**: Rumble (Off, Low, Medium, High), Run-ahead (Off, 1 frame, 2 frames), Touch controls (Automatic, On,
+  Off), and what each Saturn button is on a keyboard and on a gamepad.
+- **Display**: Window mode (Windowed, Fullscreen, Borderless), Window size (2x to 6x), Scaling mode (Fit, Whole
+  pixels, Stretch), Frame rate (Original (60 fps), 120, 180 or 240 fps: [SMOOTH_MOTION.md](SMOOTH_MOTION.md)), Aspect
+  ratio (Original (4:3), Widescreen (16:9, experimental) or Square pixels: [WIDESCREEN.md](WIDESCREEN.md)), VSync,
+  CRT output (Off, TV, Arcade monitor) and CRT screen (Auto, Main, Second, Third, Fourth).
+- **Graphics**: Scaling filter (Sharp, Smooth, or one of RetroArch's shaders: CRT Geom, CRT Lottes, CRT Royale, CRT
+  Guest, CRT Light, four kinds of scanlines, xBRZ, ScaleFX, Your own) and High-quality movies (On or Off): a
+  PlayStation disc's movies in place of the Saturn's.
 - **Audio**: Japanese voices (On or Off), and Tengu Man's stage music (PlayStation or Saturn)
   ([OTHER_DISCS.md](OTHER_DISCS.md)).
-- **Controls**: what each Saturn button is on a keyboard and on a gamepad.
 - **Build & updates**: Build again, Set up from disc…, Choose installation folder…, the log, the Read me, the version,
   the four discs with Add disc… and Forget added, and on Windows Check for Updates… and Check for launcher updates
   automatically.
 
-All but Window mode are kept in the game's own `settings.ini`, so the launcher, the game's menu (Esc while playing)
-and RecompLauncher show and change the same choice. A choice the discs cannot give changes nothing until they can:
-without a PlayStation disc the movies and Tengu Man's tune are the Saturn's, and without a Japanese disc the voices are
-English. Window mode is the launcher's (`launcher.ini`); F11 and Alt+Enter switch it while playing. The rest of the
-game's options (the picture, the sound, run-ahead, rumble, the FPS counter, the keys and gamepads) are in its own menu.
-The game's menu names Aspect ratio "Widescreen (experimental)" and High-quality movies "PlayStation movies".
+Every setting is kept in the game's own `settings.ini`, so the launcher, the game's menu (Esc while playing) and
+RecompLauncher show and change the same choice. Window mode is there too (an earlier launcher kept it in
+`launcher.ini`); F11 and Alt+Enter switch it while playing, and keep it. Window size, CRT output and CRT screen take
+effect when the game next starts. The keys and gamepads are set in the game's own menu. A choice the discs cannot
+give changes nothing until they can: without a PlayStation disc the movies and Tengu Man's tune are the Saturn's, and
+without a Japanese disc the voices are English.
 
-## Settings not yet in all three places
+## Settings in three places
 
-Every setting a player can change belongs in three places, under the same name, choices and default: the game's menu,
-this launcher and RecompLauncher (the shared launcher's `docs/RULES.md` and `docs/SETTINGS.md`). This version is not
-there yet. The owner chose on 2026-12-23 to release the move to the shared launcher first, since it changes nothing
-here: the earlier launcher offered the same settings as this one (Tengu Man's stage music, new in this version, is in
-all three). A round for all five Saturn recomps brings them to the standard next, chiefly in the Saturn runtime's
-menu, which they share.
+Every setting a player can change is in three places, under the same name, choices and default: the game's menu, this
+launcher and RecompLauncher (the shared launcher's `docs/RULES.md` and `docs/SETTINGS.md`), all three reading and
+writing the same key of `settings.ini`. The menu's tabs are the standard's: the Saturn runtime gives each setting its
+tab, name and choices (`satrecomp/port/settings_standard.cpp`), and the shared launcher's `consoles/saturn.json`
+offers the same.
 
-| Setting (the menu's name) | The game's menu | Launcher | RecompLauncher |
-| --- | --- | --- | --- |
-| Run-ahead, Shader, Picture shape, Rumble, Touch controls | yes | no | no |
-| VSync | no | yes | yes |
-| Window size, Full screen as, CRT output, CRT screen | no | no | no: only in `settings.ini` |
+One departure from the standard's names, recorded as its rules ask: Window size's choices are written 2x to 6x, not
+2× to 6×, in all three places, because the menu's dot font has no ×.
 
-Names: the menu's "Widescreen (experimental)" is Aspect ratio on the launcher and in RecompLauncher; the menu's pages
-are Game, Display, Sound and Controls, not the standard's tabs; Scaling, Shader and Picture shape are not yet the
-standard's Scaling mode, Scaling filter and Aspect ratio, and Smooth motion's rates (120, 180, 240 a second) are its
-Frame rate. The menu's "PlayStation movies" is "High-quality movies" on the launcher and in RecompLauncher. (This
-version's runtime has no FPS counter.)
+A `settings.ini` from an earlier version is read into today's keys once, by the launcher (the profile's `moves`) and
+by the game as it starts: Scaling's Whole pixels and Picture shape's whole window become Scaling mode, Scaling's
+Smooth and the Shader become Scaling filter, Picture shape's square pixels become Aspect ratio's Square pixels, and
+Full screen as borderless becomes Window mode's Borderless. `launcher.ini`'s `fullscreen` line becomes Window mode.
 
 ## Updates
 
@@ -151,18 +150,22 @@ download the new tarball and start the program in it: it offers to update the in
 
 ```text
 --prepare-content --game=DISC [--other-disc=DISC ...]
---play [--game=DISC] [--other-disc=DISC ...] [--fullscreen|--windowed] [--aspect=16:9|4:3]
-       [--smooth-motion=menu|off|120|180|240] [--vsync=off|on] [--scaling=menu|sharp|whole|smooth]
+--play [--game=DISC] [--other-disc=DISC ...] [--windowed|--fullscreen|--borderless] [--window-size=2x|3x|4x|5x|6x]
+       [--scaling-mode=fit|whole|stretch] [--smooth-motion=menu|off|120|180|240] [--aspect=4:3|16:9|square]
+       [--vsync=off|on] [--crt-output=off|tv|arcade] [--crt-screen=auto|main|second|third|fourth]
+       [--rumble=off|low|medium|high] [--run-ahead=off|1|2] [--touch-controls=automatic|on|off]
+       [--scaling-filter=sharp|smooth|crt-geom|crt-lottes|crt-royale|crt-guest|crt-light|scanlines-light|scanlines-strong|scanlines-ossc|scanlines-dark|xbrz|scalefx|your-own]
        [--movies=playstation|saturn] [--voices=japanese|english] [--tengu-music=playstation|saturn]
 --verify [--game=DISC] [--other-disc=DISC ...]
 ```
 
 `--game` is the Saturn disc (`--disc=DISC` too); each `--other-disc` is told by what it is, any of the three on any
-line, and an empty one, a disc RecompLauncher was not given, is passed over. `--prepare-content` builds with no window
-and prints `progress <0..1> <text>` lines. `--play` starts the game and waits for it; the discs given are for that start
-alone. A setting given to `--play` is written to the game's `settings.ini` (the word `menu` RecompLauncher's earlier
-profile passed leaves it as it is). `--verify` runs the built game's first 600 frames with no window. With
-`RECOMPLAUNCHER=1` or `RECOMPLAUNCHER_DATA` set, the folder RecompLauncher names takes the place of both of yours.
+line, and an empty one, a disc RecompLauncher was not given, is passed over. `--prepare-content` builds with no
+window and prints `progress <0..1> <text>` lines. `--play` starts the game and waits for it; the discs given are for
+that start alone. A setting given to `--play` is written to the game's `settings.ini` (the window for that start
+alone; the word `menu` RecompLauncher's earlier profile passed leaves it as it is). `--verify` runs the built game's
+first 600 frames with no window. With `RECOMPLAUNCHER=1` or `RECOMPLAUNCHER_DATA` set, the folder RecompLauncher
+names takes the place of both of yours.
 
 [`recomplauncher.json`](../recomplauncher.json) tells [RecompLauncher](https://recomplauncher.com) all of this: what
 to ask the player for (the Saturn disc, and on three lines of their own the other discs, any on any line, as a `.cue`,

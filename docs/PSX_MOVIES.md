@@ -19,10 +19,10 @@ The picture comes from the PlayStation disc; the sound stays the Saturn disc's, 
 Japanese voices come from the Japanese PlayStation disc alone: then the movies are that disc's,
 pictures and sound, whatever this option says.
 
-Adding a PlayStation disc is what turns it on. "PlayStation movies" on the Display page of the menu
-that Esc opens turns it back to the Saturn's (`--features movie_pictures=1` does the same). Nothing of
-any disc is in this repository, and nothing is copied from the PlayStation disc: its frames are read
-and decoded as the movie plays.
+Adding a PlayStation disc is what turns it on. "High-quality movies" on the Graphics tab of the
+launcher, of the menu that Esc opens or of RecompLauncher turns it back to the Saturn's (`--features
+movie_pictures=1` does the same). Nothing of any disc is in this repository, and nothing is copied
+from the PlayStation disc: its frames are read and decoded as the movie plays.
 
 How: when the game is about to show a frame it has decoded (`ShowFrame` in
 `games/megaman8/src/mm8.h`), the same frame of the PlayStation's movie is decoded

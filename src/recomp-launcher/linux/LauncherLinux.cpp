@@ -1205,18 +1205,29 @@ bool shown_tab(Page tab) {
 }
 
 // The settings of one page in their order, a row 42 apart from `top`. Returns the place below the last.
-int settings_rows(Page shown, int top, bool enabled) {
-    int y = top;
+// A tab's settings from `top`, as the Windows launcher lays them out: one under another, 42 apart (36 for a tab of
+// eight); where they would go past `bottom` (0: no such end), up to four across, each name over its list.
+int settings_rows(Page shown, int top, bool enabled, int bottom = 0, bool* across = nullptr) {
+    int count = 0;
+    for (const auto& f : fields) count += table[f.setting].page == int(shown);
+    const int step = count >= 8 ? 36 : 42;
+    const bool wide_rows = bottom && top + count * step > bottom;
+    const int per_row = std::min(count, 4), gap = 12, width = per_row ? (562 - (per_row - 1) * gap) / per_row : 0;
+    if (across) *across = wide_rows;
+    int y = top, n = 0;
     for (auto& f : fields) {
         if (table[f.setting].page != int(shown)) continue;
         std::vector<const char*> items;
         for (const auto& label : f.labels) items.push_back(label.c_str());
         const std::string name(table[f.setting].label);
-        if (view::field(name.c_str(), &f.index, items.data(), int(items.size()), y, enabled))
-            clicked([&] { store_settings(f); });
-        y += 42;
+        const bool changed = wide_rows ? view::field_at(name.c_str(), &f.index, items.data(), int(items.size()),
+                                                        376 + n % 4 * (width + gap), top + n / 4 * 60, width, enabled)
+                                       : view::field(name.c_str(), &f.index, items.data(), int(items.size()), y, enabled);
+        if (changed) clicked([&] { store_settings(f); });
+        y += step;
+        ++n;
     }
-    return y;
+    return wide_rows ? top + (count + 3) / 4 * 60 : y;
 }
 
 void frame(SDL_Renderer* renderer, float width, float height) {
@@ -1291,9 +1302,11 @@ void frame(SDL_Renderer* renderer, float width, float height) {
         if (locked) view::label("Gameplay settings unlock after disc setup.", 376, 421, 548, 35);
     } else if (page == Page::Controls) {
         // below the device cards, or the table of the console's buttons
-        const int end = settings_rows(Page::Controls, view::controls_bottom() + 16, fields_on);
+        const bool keys = !game::commands::keys_file.empty();
+        bool across = false;
+        const int end = settings_rows(Page::Controls, view::controls_bottom() + 16, fields_on, keys ? 401 : 407, &across);
         view::label(game::art::text_controls, 376, end + 2, 562, 42);
-        if (!game::commands::keys_file.empty()) {
+        if (keys) {
             if (view::button("Edit keys\xE2\x80\xA6", 375, end + 52, 240, 40, Look::Plain, idle && !locked))
                 clicked([] {
                     keys_text();
@@ -1301,7 +1314,7 @@ void frame(SDL_Renderer* renderer, float width, float height) {
                 });
             view::label(locked ? "Complete disc setup to edit your keys." : game::art::text_controls_unlocked, 632, end + 62, 306, 24);
         } else if (locked)
-            view::label("Controls settings unlock after disc setup.", 376, end + 62, 562, 24);
+            view::label("Controls settings unlock after disc setup.", 376, end + (across ? 44 : 62), 562, 24);
     } else if (page == Page::Build) {
         // (the game's own folder when it keeps its settings there, else everything the launcher keeps)
         if (view::button("Open game folder", 375, 140, 270, 38, Look::Plain, !standalone))

@@ -50,9 +50,9 @@ its Options page, with a line saying what it needed; the shared launcher offers 
 
 The Saturn and the PlayStation have different tunes for Tengu Man's stage. With either PlayStation
 disc added, the stage plays the PlayStation's. "Tengu Man's stage music" chooses PlayStation (at
-first) or Saturn, in three places that are one setting, kept in `settings.ini`: the Sound page of
-the game's menu, the launcher's Audio page, and RecompLauncher's settings. From the menu it changes
-during the stage too: the tune not chosen goes on silently, so a change picks up where that tune is.
+first) or Saturn, in three places that are one setting, kept in `settings.ini`: the Audio tab of the
+game's menu, of the launcher and of RecompLauncher. From the menu it changes during the stage too:
+the tune not chosen goes on silently, so a change picks up where that tune is.
 
 The tune is the disc's own instruments and score (`SOUND/PBGM05.PAC`), played as the PlayStation's
 sound chip plays them (`games/megaman8/src/tengu_music.cpp`). It starts, pauses and stops when the
@@ -73,11 +73,10 @@ NOW LOADING screen and starts again as the stage appears, and the PlayStation's 
   voices and Tengu Man's stage music under "Audio". Any disc may go on any of the three lines.
 - **Running the game yourself**: the environment variable `MM8_DISCS` (the paths, one to a line or
   between `|` signs), or the lines of a file `discs.txt` beside `settings.ini` or in the folder the game
-  is started from (git ignores it). The questions are the menu's "PlayStation movies" (Display page)
-  and "Japanese voices" (Sound page), or `--features movie_pictures=1,japanese_voices=1` to turn both
-  off; Tengu Man's is the menu's "Tengu Man's stage music" (Sound page), or `--features tengu_music=1`
-  for the Saturn's. The names of earlier versions (`MM8_PSX_DISC`, `psx_disc.txt`, `MM8_VOICE_DISC`,
-  `voice_disc.txt`) still work.
+  is started from (git ignores it). The questions are "High-quality movies" (Graphics tab) and "Japanese
+  voices" (Audio tab), or `--features movie_pictures=1,japanese_voices=1` to turn both off; Tengu Man's
+  is "Tengu Man's stage music" (Audio tab), or `--features tengu_music=1` for the Saturn's. The names of
+  earlier versions (`MM8_PSX_DISC`, `psx_disc.txt`, `MM8_VOICE_DISC`, `voice_disc.txt`) still work.
 
 A disc is named by its `.cue`, the `.bin` of its first track, its `.mds` or `.mdf`, an `.iso`, or the
 folder they are in. Nothing of any disc is in this repository: what is used is read from your discs as

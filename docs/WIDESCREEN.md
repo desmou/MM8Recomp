@@ -4,9 +4,10 @@
 > are drawn wrongly or off-centre in a wide one: see [Known issues](#known-issues). The launcher and
 > the game's menu mark the option "experimental". With it off the game is drawn as on the Saturn.
 
-Part of [Mega Man 8 Recomp](../README.md). Off unless asked for: Widescreen on the launcher's first
-page or on the Display page of the menu that Esc opens, or `--widescreen` when the game is started
-by hand. The title and the stages then fill a 16:9 picture, with more of the stage at both sides.
+Part of [Mega Man 8 Recomp](../README.md). Off unless asked for: Aspect ratio on the Display tab of
+the launcher, of the menu that Esc opens or of RecompLauncher, or `--widescreen` when the game is
+started by hand. The title and the stages then fill a 16:9 picture, with more of the stage at both
+sides.
 
 The first code here that is about the game itself (`games/megaman8/src/`; `mm8.h` has what was found
 out about the game's routines). With a 4:3 picture none of it runs. With a wide one:

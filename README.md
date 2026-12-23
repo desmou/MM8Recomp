@@ -34,22 +34,37 @@ Saturn.
   some scenery is drawn wrongly at a stage's ends. The known issues are listed in
   [docs/WIDESCREEN.md](docs/WIDESCREEN.md).
 - **Smooth motion on a 120 Hz screen.** A picture in between each two of the game's 60 a second,
-  made from what the port knows has moved and not guessed from the pictures:
-  [docs/SMOOTH_MOTION.md](docs/SMOOTH_MOTION.md).
-- **Rumble.** The Saturn's pad had no motor, so this is new: a gamepad that can rumble shakes when
-  Mega Man is hurt, harder when he loses a life, lightly when he fires a fully charged shot, with a
-  tap when a shot destroys an enemy or hits a boss, and long when a boss is beaten. On by default;
-  Rumble on the Controls page of the menu turns it off.
+  made from what the port knows has moved and not guessed from the pictures. Original by default:
+  Frame rate on the Display tab, 120, 180 or 240 fps ([docs/SMOOTH_MOTION.md](docs/SMOOTH_MOTION.md)).
+- **Rumble.** The Saturn's pad had no motor, so this is new: a gamepad that can rumble shakes when Mega
+  Man is hurt, harder when he loses a life, lightly when he fires a fully charged shot, with a tap when a
+  shot destroys an enemy or hits a boss, and long when a boss is beaten. High by default; Rumble on the
+  Controls tab makes it Medium, Low or Off.
 - **High-quality movies and Japanese voices**, for a player who has other discs of the game too: add
-  them, and turn each on or off ([docs/OTHER_DISCS.md](docs/OTHER_DISCS.md)). A PlayStation disc's
-  movies keep more of what moves fast ([docs/PSX_MOVIES.md](docs/PSX_MOVIES.md)); a Japanese disc, the
-  Saturn's or the PlayStation's, gives the spoken lines and the movies in Japanese, with the English
-  text (an undub: [docs/JAPANESE_VOICES.md](docs/JAPANESE_VOICES.md)). A PlayStation disc also gives
-  Tengu Man's stage the PlayStation's tune for it, a different one from the Saturn's; the launcher's
-  Audio page and the menu's Sound page switch between the two.
+  them, and turn each on or off ([docs/OTHER_DISCS.md](docs/OTHER_DISCS.md)). A PlayStation disc's movies
+  keep more of what moves fast ([docs/PSX_MOVIES.md](docs/PSX_MOVIES.md)); a Japanese disc, the Saturn's
+  or the PlayStation's, gives the spoken lines and the movies in Japanese, with the English text (an
+  undub: [docs/JAPANESE_VOICES.md](docs/JAPANESE_VOICES.md)). A PlayStation disc also gives Tengu Man's
+  stage the PlayStation's tune for it, a different one from the Saturn's; Tengu Man's stage music on the
+  Audio tab switches between the two.
 - **What satrecomp gives every port:** a launcher, a menu in the game (Esc), keys and gamepads set
   up to your liking, run-ahead against input lag, save states, pause and speed
   ([satrecomp/docs/FEATURES.md](satrecomp/docs/FEATURES.md)).
+
+## Settings
+
+Every setting is in three places, under the same name, with the same choices and default: the launcher's
+tabs, the game's menu (Esc while playing) and RecompLauncher's settings. A change takes effect at once,
+but Window size, CRT output and CRT screen take effect when the game next starts.
+
+| Tab | Settings |
+| --- | --- |
+| Controls | Rumble (Off, Low, Medium, High), Run-ahead, Touch controls |
+| Display | Window mode (Windowed, Fullscreen, Borderless), Window size (2x to 6x), Scaling mode (Fit, Whole pixels, Stretch), Frame rate (Original (60 fps), 120, 180 or 240 fps), Aspect ratio (Original (4:3), Widescreen (16:9, experimental), Square pixels), VSync, CRT output, CRT screen |
+| Graphics | Scaling filter (Sharp, Smooth, CRT and scanline shaders, xBRZ, ScaleFX, your own), High-quality movies |
+| Audio | Japanese voices, Tengu Man's stage music |
+
+Window size counts times the Saturn's 240 lines, written 2x to 6x: the menu's letters have no ×.
 
 ## The disc
 

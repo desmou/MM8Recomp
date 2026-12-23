@@ -388,13 +388,23 @@ class Profile(unittest.TestCase):
         # (an earlier launcher's values that are not the game's, written as pairs; only beside moved_from)
         moved = saturn()
         moved["settings"][0]["moved_values"] = {"1": "0", "0": "1"}
-        self.assertIn('"smooth_motion", "1=0|0=1"}', recomp_profile.settings_header(recomp_profile.check(moved)).decode())
+        self.assertIn('"smooth_motion", "1=0|0=1", {}}', recomp_profile.settings_header(recomp_profile.check(moved)).decode())
         del moved["settings"][0]["moved_from"]
         with self.assertRaises(ValueError):
             recomp_profile.check(moved)
-        self.assertIn('"--smooth-motion=menu", "smooth_motion", ""}', settings)
+        self.assertIn('"--smooth-motion=menu", "smooth_motion", "", {}}', settings)
         self.assertEqual([s["name"] for s in recomp_profile.settings(two)],
-                         ["window", "aspect", "vsync", "scaling", "smooth", "controller"])
+                         ["window", "window_size", "scaling_mode", "aspect", "vsync", "crt_output", "crt_screen", "rumble",
+                          "run_ahead", "touch_controls", "scaling_filter", "smooth", "controller"])
+        # (a value taken once from an earlier version's keys: moves, written as a table of core::Move)
+        self.assertIn('core::Move{assign_2, "2", assign_3},', settings)
+        self.assertIn('"widescreen", "", moves_3},', settings)
+        for bad_move in ({"when": [], "value": "1"}, {"when": [["settings.ini", "features.x", "1"]], "value": "9"},
+                         {"when": [["nowhere", "x", "1"]], "value": "1"}, {"value": "1"}):
+            moving = saturn()
+            moving["settings"][0]["moves"] = [bad_move]
+            with self.subTest(bad_move), self.assertRaises(ValueError):
+                recomp_profile.check(moving)
         self.assertEqual(recomp_profile.template([{"if": "disc:disc2", "then": ["--disc", "{disc:disc2}"]}], four, "t"),
                          ["\x01?disc:disc2", "--disc", "{disc:disc2}", "\x01."])
         for items in (["{disc:disc5}"], [{"if": "!disc:disc5", "then": ["x"]}]):

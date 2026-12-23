@@ -77,8 +77,9 @@ PAGES = {"Gameplay": 2, "Controls": 2, "Display": 0, "Graphics": 3, "Audio": 6, 
 CONSOLE_NAMES = ("ps2", "ps1", "saturn")
 # The pages settings can be on, numbered as core::Page and launcher_view::Page number them.
 PAGE_NUMBERS = {"gameplay": 1, "controls": 2, "display": 3, "graphics": 4, "audio": 5, "interface": 6, "accessibility": 7}
-# How many settings rows each tab has room for (42 apart from y 125, above its note); Controls' start below its cards.
-PAGE_ROWS = {"gameplay": 2, "controls": 3, "display": 8, "graphics": 8, "audio": 8, "interface": 8, "accessibility": 8}
+# How many settings each tab has room for (42 apart from y 125, above its note; 36 apart for eight); Controls' start below
+# its cards or table, and go four across where one under another would leave its note no room.
+PAGE_ROWS = {"gameplay": 2, "controls": 4, "display": 8, "graphics": 8, "audio": 8, "interface": 8, "accessibility": 8}
 # The kinds of shape the Home picture and the emblem are lists of (art.picture, art.emblem.items): each item's keys, and
 # its number in the launchers' Item.kind.
 ITEMS = {"gradient": ({"box", "from", "to", "angle"}, {"fill"}, 0), "dots": ({"x", "y", "size", "color"}, set(), 1),
@@ -186,7 +187,7 @@ def _setting(st, where, plan):
     """One of the game's own settings, written as the console's are."""
     keys = {"name", "label", "page", "slot", "store", "choices", "default"}
     may = {"key", "other", "automatic", "linux", "play_kept", "file", "number", "quoted", "absent", "unchanged", "moved_from",
-           "moved_values"}
+           "moved_values", "moves"}
     if not isinstance(st, dict) or not keys <= set(st) <= keys | may:
         raise ValueError(f"{PROFILE}: {where} needs {sorted(keys)} and may have {sorted(may)}")
     _text(st["name"], f"{where}.name", r"[a-z][a-z0-9]*(_[a-z0-9]+)*")
@@ -233,6 +234,16 @@ def _setting(st, where, plan):
             raise ValueError(f"{PROFILE}: {where}.choices[{n}] says what it writes (sets): the setting has no key")
     if not any(ch["value"] == st["default"] for ch in st["choices"]):
         raise ValueError(f"{PROFILE}: {where}.default is not one of its choices")
+    if "moves" in st:
+        moves, values = st["moves"], {ch["value"] for ch in st["choices"]}
+        if (st["store"] != "file" or not isinstance(moves, list) or not moves
+                or any(not isinstance(m, dict) or not {"when", "value"} <= set(m) or set(m) - {"when", "value", "sets"}
+                       or m["value"] not in values or not m["when"] for m in moves)):
+            raise ValueError(f"{PROFILE}: {where}.moves lists, for a file setting, each earlier version's keys that give it a "
+                             "value: when (conditions), value (one of its choices) and sets (the earlier keys emptied)")
+        for n, m in enumerate(moves):
+            _assigns(m["when"], f"{where}.moves[{n}].when", files)
+            _assigns(m.get("sets", []), f"{where}.moves[{n}].sets", files)
 
 
 def text_keys(profile):
@@ -998,6 +1009,12 @@ def settings_header(profile=None):
         s["_other_sets"] = assigns((s.get("other") or {}).get("sets"))
         lines += [f"inline constexpr core::Choice choices_{n}[] = {{", *rows, "};"]
         s["_absent"] = absent
+        s["_moves"] = "{}"
+        if s.get("moves"):
+            moves = ["    core::Move{" + ", ".join([assigns(m["when"]), _c(m["value"]), assigns(m.get("sets"))]) + "},"
+                     for m in s["moves"]]
+            lines += [f"inline constexpr core::Move moves_{n}[] = {{", *moves, "};"]
+            s["_moves"] = f"moves_{n}"
     lines.append("inline constexpr core::Setting settings[] = {")
     stores = {"keys": "Keys", "launcher": "Launcher", "file": "File"}
     for n, s in enumerate(table):
@@ -1016,7 +1033,7 @@ def settings_header(profile=None):
             "true" if s.get("play_kept", True) else "false", _c(s.get("file", "")), _c(s.get("number", "")),
             "true" if s.get("quoted") else "false", s["_absent"], _c("|".join(s.get("unchanged", []))),
             _c(s.get("moved_from", "")),
-            _c("|".join(f"{k}={v}" for k, v in s.get("moved_values", {}).items()))]) + "},")
+            _c("|".join(f"{k}={v}" for k, v in s.get("moved_values", {}).items())), s["_moves"]]) + "},")
     lines += ["};", "}  // namespace game", ""]
     return "\n".join(lines).encode("utf-8")
 

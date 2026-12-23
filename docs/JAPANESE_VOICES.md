@@ -13,11 +13,11 @@ of the English ones: an "undub". The text stays English. Either Japanese disc wi
 With both, the lines and the movies come from the Saturn disc. How to add your discs, and what each
 gives with the other question, high-quality movies: [OTHER_DISCS.md](OTHER_DISCS.md).
 
-Adding a Japanese disc is what turns this on. "Japanese voices" on the Sound page of the menu that Esc
-opens turns it back to the English (`--features japanese_voices=1` does the same), from the next scene
-or movie; the sounds every stage shares (Saturn disc only) change from the next start of the game.
-Nothing of either disc is in this repository: the Japanese lines are read from your disc as the game
-loads each scene.
+Adding a Japanese disc is what turns this on. "Japanese voices" on the Audio tab of the launcher, of
+the menu that Esc opens or of RecompLauncher turns it back to the English (`--features
+japanese_voices=1` does the same), from the next scene or movie; the sounds every stage shares (Saturn
+disc only) change from the next start of the game. Nothing of either disc is in this repository: the
+Japanese lines are read from your disc as the game loads each scene.
 
 ## How
 

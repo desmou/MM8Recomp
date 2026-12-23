@@ -47,6 +47,12 @@
   Saturn's: started, paused, stopped and its volume set with it, while the Saturn's plays at volume 0.
   As loud as the Saturn's tune. (Issue #3.)
 - Toolkit: a game's sources can add sound of their own to the sound chip's (`Game::sound`).
+- **Every setting in three places** (the shared launcher's `docs/RULES.md`): the game's menu has the standard's
+  tabs (Controls, Display, Graphics, Audio) and every setting under the standard's name, and so do the launcher
+  and RecompLauncher: Window mode (Windowed, Fullscreen, Borderless), Window size, Scaling mode (Fit, Whole
+  pixels, Stretch), Frame rate (smooth motion's rates), Aspect ratio (with Square pixels), VSync, CRT output and
+  CRT screen; Scaling filter (Sharp, Smooth and the shaders); Rumble (Off, Low, Medium, High), Run-ahead and
+  Touch controls. A `settings.ini` from before is read into the new keys once, by the launcher and by the game.
 
 ## 0.1.8
 
