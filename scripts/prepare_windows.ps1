@@ -12,8 +12,9 @@
 #                                               a pack there of exactly the pinned version
 #   4. downloaded from its publisher, checked against the pinned SHA-256 and unpacked into the tool cache
 #      (MM8_TOOL_ARCHIVES names a folder that already has the zip: it is taken from there, and checked the same)
-# The build that follows needs the network too, a little: the toolkit's build fetches the sources of libchdr and
-# Switchres (about 1 MB, each pinned by its SHA-256) every time it is set up.
+# The build that follows needs the network too, a little, every time it is set up: for the shader files (14 MB:
+# build_game.py's SHADER_FILES, which MM8_TOOL_ARCHIVES' folder must hold too if it is named) and for the sources of
+# libchdr and Switchres that the toolkit's build fetches (about 1 MB). Each is pinned by its SHA-256.
 $ErrorActionPreference = 'Stop'
 # A parent PowerShell 7 process may pass a module path without the Windows PowerShell modules.
 $env:PSModulePath = "$PSHOME\Modules;$env:PSModulePath"

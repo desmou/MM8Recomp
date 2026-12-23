@@ -53,7 +53,8 @@ The Saturn disc is a `.cue` or an `.iso`, as the setup reads it; the other discs
 track, an `.mds` or an `.mdf`, as the game and RecompLauncher take them.
 
 The first build needs the internet: for the build tools (one pinned pack, about 200 MB, checked against its SHA-256;
-a copy of the same version another recomp project put on the PC is used instead), and for the sources of two small
+a copy of the same version another recomp project put on the PC is used instead). Every build needs it a little: for
+the shader files (14 MB, checked the same: [The shader files](#the-shader-files)) and for the sources of two small
 libraries the toolkit's build fetches. About 1 GB of disk is used, most of it the tools. The disc images are only ever
 read, and are needed every time the game is played.
 
@@ -195,11 +196,36 @@ repository sets them. On 2026-12-15 the entry (`mm8recomp`) had `{"windows": "Me
 releases are installed from the zip, whose pattern ([`release/launcher-catalogs.json`](../release/launcher-catalogs.json))
 is to be asked for.
 
+## The shader files
+
+The Scaling filter's shaders are drawn by [librashader](https://github.com/SnowflakePowered/librashader), a library the
+game opens beside itself, from RetroArch's presets in a `shaders` folder there. With neither beside the game, choosing
+a shader changes nothing and nothing says why (v0.1.8 and earlier: issue 2). The build tools a setup brings cannot make
+the library (it is written in Rust), and a launcher carries no programs, so both are one more pinned download:
+`shader-files-1.zip`, a file of this repository's `shader-files-1` release (a pre-release, so it is never the latest
+one, which the update feed and the catalogs read). `scripts/build_game.py` downloads it with the build tools' CMake
+before anything is built, checks it against its SHA-256, and puts beside the game the library for its system
+(`librashader.dll` or `librashader.so`), `shaders/` and their licenses in `Notices/`; then it opens the library as the
+game will and stops unless it is the version the game is made for. If the archive cannot be had, the setup stops there,
+before anything is built, and a build that is already there stays as it was. `MM8_TOOL_ARCHIVES`, a folder that already
+has the archive, is used in place of the download and checked the same. A developer's build (`tools/dev.py`) gets none
+of this: unpack the archive's `shaders` folder and its system's library beside `build/megaman8-dev/megaman8.exe`.
+
+`release/shader_files.py` makes the archive, from the versions the toolkit names (`satrecomp/tools/librashader.sh`):
+librashader's C API with its OpenGL runtime alone, built once on Windows (Rust, MinGW-w64's GCC) and once on Linux
+(Rust, the Linux build-tool pack's compiler and system root, so it asks for no newer C library than the game), and
+the eleven presets with every file they use. It refuses a library that needs anything its system does not have of its
+own, that does not load, or that still has a path of the PC it was built on. When the toolkit moves to another
+librashader or its presets change: make the archive again under the next number, publish it as that number's
+pre-release, and give `scripts/build_game.py` its name, size and SHA-256.
+
 ## Checks
 
 `python -B -m unittest discover -s tests -p "test_*.py"` runs the shared launcher's checks of this game
 (`tests/test_shared_launcher.py`): the copy of the launcher, the profile, `recomplauncher.json`, what the packages
-carry, the release check and the update feed. The shared launcher's own tests (in its repository) build both
+carry, the release check and the update feed. `tests/test_shader_files.py` checks what a setup takes from the shader
+files' archive and what it refuses; with `MM8_CHECK_DOWNLOADS=1` it also downloads the published archive and checks it
+against its SHA-256, as this repository's CI does. The shared launcher's own tests (in its repository) build both
 launchers for a made-up Saturn game and draw their pages.
 
 ## Not there yet

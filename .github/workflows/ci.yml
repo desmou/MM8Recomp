@@ -4,7 +4,8 @@
 # the program with no translated code and the launcher, and starts both: the program lists its
 # features and the launcher draws its pages to pictures. It also runs the shared launcher's checks of this game,
 # builds the player's launchers (release/package.py, docs/LAUNCHER.md), checks what RecompLauncher would pick from
-# them, and starts the Linux one.
+# them, and starts the Linux one. On Linux it also downloads the shader files a setup downloads and checks them against
+# their pinned SHA-256 (tests/test_shader_files.py).
 # The checks that play the game need its disc (CONTRIBUTING.md: Checking a change).
 # (After satrecomp's own workflow, whose packages and SDL 3 these are.)
 name: CI
@@ -123,6 +124,8 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y clang lld
       - run: python3 -m unittest discover -s tests -p 'test_*.py'
+        env:
+          MM8_CHECK_DOWNLOADS: "1"
       # The Linux archive alone, unpacked and started on Linux, where its file modes are what players get.
       - name: Linux archive
         run: |

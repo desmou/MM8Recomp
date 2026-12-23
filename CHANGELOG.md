@@ -64,6 +64,26 @@
   RecompLauncher's setup (2.7 min, with the build tools this PC keeps for every recomp) and a Portable setup with
   those hidden, so that it downloaded them from their publisher (3.5 min), each `--verify`. Not checked: a play
   past the first 600 frames, the other discs in play, sound, or a controller.
+- **The Scaling filter's shaders draw** (issue #2). In a build a launcher made they never did: the game draws
+  them with librashader, a library it opens beside itself, from RetroArch's presets in a `shaders` folder there,
+  and a setup put neither there, so choosing a shader changed nothing and nothing said why. A setup now gets them
+  first: `shader-files-1.zip` (14 MB, a file of this repository's `shader-files-1` pre-release), downloaded by
+  the build tools' CMake and checked against its SHA-256. From it the setup puts beside the game the library for
+  its system (`librashader.dll` or `librashader.so`), `shaders/` and their licenses in `Notices/`, then opens the
+  library as the game will and stops unless it is the version the game is made for. If the files cannot be had,
+  the setup stops before anything is built, and a build that is there stays as it was; a finished build without
+  the library is made again. `release/shader_files.py` makes the archive from librashader 0.12.1 and RetroArch's
+  slang-shaders, both unchanged, at the versions the toolkit names (`docs/LAUNCHER.md`: The shader files;
+  `THIRD_PARTY_NOTICES.md`).
+  Checked on 2026-12-23 with setups from the disc in test folders, the archive taken from a folder
+  (`MM8_TOOL_ARCHIVES`) and the game started with no window shown, its picture saved as the window would show it.
+  Windows 11 (155 s): CRT Geom chosen before starting, CRT Royale and CRT Lottes chosen as the menu sets them
+  while the game runs, and Sharp, each picture as it should be; every one of the eleven presets drawn once; the
+  same in a folder so deep that the shader files' paths reach 323 characters, on a PC with long paths switched
+  off; a second setup answers Already built; with no archive to be had, Build again stops at once and the build
+  stays and still draws. WSL (Ubuntu 22.04, 152 s): the same setup, and CRT Geom and CRT Royale drawn by the game
+  it built. The download itself was tried only from a file on this PC, since the archive was not published yet.
+  Not checked: by eye in a window, a Linux desktop outside WSL, or a Steam Deck.
 
 ## 0.1.8
 

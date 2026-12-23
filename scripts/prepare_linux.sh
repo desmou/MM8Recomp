@@ -15,6 +15,9 @@
 #   4. downloaded from its publisher, checked against the pinned SHA-256 and unpacked into the tool cache
 #      (MM8_TOOL_ARCHIVES names a folder that already has the zip: it is taken from there, and checked the same)
 # Downloading needs curl or wget, and unpacking unzip, bsdtar or python3: one of each is on nearly every system.
+# The build that follows needs the network too, a little, every time it is set up: for the shader files (14 MB:
+# build_game.py's SHADER_FILES, which MM8_TOOL_ARCHIVES' folder must hold too if it is named) and for the sources of
+# libchdr and Switchres that the toolkit's build fetches (about 1 MB). Each is pinned by its SHA-256.
 set -u
 pack=cmake-clang-v1
 version=1.0.14

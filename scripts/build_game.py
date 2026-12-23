@@ -7,31 +7,35 @@ scripts/prepare_linux.sh (on Linux) puts the build tools on PATH and runs it, an
 RecompLauncher's `prepare` step) runs that. It does what
 `tools/dev.py prepare` does for a developer, with everything it makes kept out of the source tree:
 
-    <build-root>/<product number>/native/   the game: native/megaman8.exe (on Linux, native/megaman8)
+    <build-root>/<product number>/native/   the game: native/megaman8.exe (on Linux, native/megaman8), and what it
+                                            draws the Scaling filter's shaders with: librashader, shaders/ and
+                                            their licenses in Notices/
     <build-root>/<product number>/ready     written last: the game is built and has been started once
 
 The building itself (the block database, the translated C++, and CMake's and the compiler's files: several
 hundred files, about 80 MB, with paths some 120 characters deeper than the folder they are in) happens in a
-folder of its own (build_folder), which is deleted when the setup ends. Only the program is kept, so the
-player's folder can be wherever a path to it fits, and can be copied or moved as a whole.
+folder of its own (build_folder), which is deleted when the setup ends. Only the program is kept, with the
+shader files beside it, so the player's folder can be wherever a path to it fits, and can be copied or moved as
+a whole.
 
-Steps: check the disc's header, build the program (the game's code runs in an interpreter at first),
-play the two input recordings with no window so that the code they reach is recorded, translate that
-code and build again, and start the result once. With --managed it prints `progress <0..1> <text>`
-lines as it goes; a disc that is not the right one gets `wrong-input game <reason>` and exit code 2.
+Steps: check the disc's header, get the shader files, build the program (the game's code runs in an interpreter
+at first), play the two input recordings with no window so that the code they reach is recorded, translate that
+code and build again, put the shader files beside the result and start it once. With --managed it prints
+`progress <0..1> <text>` lines as it goes; a disc that is not the right one gets `wrong-input game <reason>` and exit code 2.
 A build that is finished, from these sources and this release of the disc, is left as it is: the
 answer is `Already built` at once. --rebuild makes it again all the same.
 
 Nothing here contains or downloads game data. What is made from the disc stays under --build-root on
-the player's machine. The one thing fetched while building is what the toolkit's own build fetches:
-the sources of libchdr and Switchres, each checked against a pinned SHA-256.
+the player's machine. Two things are fetched while building, each checked against a pinned SHA-256: the
+shader files (SHADER_FILES: librashader and RetroArch's presets, which the build tools cannot make), and what
+the toolkit's own build fetches, the sources of libchdr and Switchres.
 """
 import argparse
 from contextlib import contextmanager
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import platform
 import re
 import shutil
@@ -39,6 +43,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -49,6 +54,14 @@ SOURCES = ("VERSION", "satrecomp/COMMIT", f"games/{GAME}/game.cfg", f"games/{GAM
            "tools/dev.py", "scripts/build_game.py")
 SYNC = bytes([0x00] + [0xFF] * 10 + [0x00])  # (how a raw 2352-byte sector starts)
 SMOKE_FRAMES = 600
+# What the Scaling filter's shaders are drawn with (satrecomp/port/shading.h): librashader for Windows and for
+# Linux and the presets the setting names, with their licenses, in one archive that release/shader_files.py makes.
+# The game looks for them beside itself; with none there, choosing a shader changes nothing.
+SHADER_FILES = "shader-files-1.zip"
+SHADER_FILES_SHA256 = "ba7525b1a3704c1e12659ed929d1efef9749070f02b9c69c9ba0ff7728779daa"
+SHADER_FILES_MB = 14
+SHADER_FILES_URL = f"https://github.com/desmou/MM8Recomp/releases/download/shader-files-1/{SHADER_FILES}"
+SHADER_LIBRARY = "librashader.dll" if os.name == "nt" else "librashader.so"
 
 
 class WrongInput(ValueError):
@@ -187,6 +200,77 @@ def cleared(folder):
                     time.sleep(0.5)
 
 
+def any_length(path):
+    """The folder in the form Windows takes at any length: the shaders' files are up to 113 characters deeper than
+    the game, which is past Windows' 259 in a folder that is itself deep. Elsewhere, and on a network share, as it is."""
+    text = str(path)
+    return Path("\\\\?\\" + text) if os.name == "nt" and re.match(r"[A-Za-z]:\\", text) else path
+
+
+def fetch_shader_files(folder):
+    """The shader files' archive, put in `folder` and checked: taken from the folder MM8_TOOL_ARCHIVES names, as the
+    build tools are (scripts/prepare_windows.ps1, scripts/prepare_linux.sh), or else downloaded by the build tools'
+    CMake, as the toolkit's build downloads its sources."""
+    archive = folder / SHADER_FILES
+    given = os.environ.get("MM8_TOOL_ARCHIVES")
+    if given:
+        try:
+            shutil.copyfile(Path(given) / SHADER_FILES, archive)
+        except OSError as error:
+            raise ValueError(f"{SHADER_FILES} is not in MM8_TOOL_ARCHIVES ({given}).") from error
+    else:
+        script = folder / "fetch.cmake"
+        script.write_text('file(DOWNLOAD "${FROM}" "${TO}" STATUS status INACTIVITY_TIMEOUT 60 TLS_VERIFY ON)\n'
+                          'list(GET status 0 code)\nlist(GET status 1 why)\n'
+                          'if(NOT code EQUAL 0)\n  message(FATAL_ERROR "${why}")\nendif()\n', encoding="utf-8")
+        for attempt in range(3):
+            fetched = subprocess.run(["cmake", f"-DFROM={SHADER_FILES_URL}", f"-DTO={archive.as_posix()}", "-P", str(script)],
+                                     capture_output=True, encoding="utf-8", errors="replace")
+            if fetched.returncode == 0 and archive.is_file():
+                break
+            if attempt < 2:
+                time.sleep(3)
+        else:
+            why = [line.strip() for line in fetched.stderr.splitlines() if line.strip()]
+            raise ValueError(f"The shader files could not be downloaded ({why[-1].strip(chr(34)) if why else 'no reason given'}). "
+                             "Check the network and run the setup again.")
+    with archive.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != SHADER_FILES_SHA256:
+            raise ValueError(f"SHA-256 mismatch for {SHADER_FILES}. Run the setup again for a fresh copy.")
+    return archive
+
+
+def install_shader_files(archive, folder):
+    """Puts in `folder`, the game's, what this system uses of the archive: its librashader, shaders/ and Notices/.
+    Then opens the library as the game will and asks which version of its interface it is: the game takes one only."""
+    own = "windows-x64/" if os.name == "nt" else "linux-x64/"
+    folder = any_length(folder)
+    with zipfile.ZipFile(archive) as packed:
+        for item in packed.infolist():
+            name = item.filename
+            if item.is_dir() or not name.startswith((own, "shaders/", "Notices/")):
+                continue
+            parts = PurePosixPath(name[len(own):] if name.startswith(own) else name).parts
+            if not parts or any(not re.fullmatch(r"[A-Za-z0-9._+-]+", part) or part.strip(".") == "" for part in parts):
+                raise ValueError(f"{SHADER_FILES} holds a file whose name this setup does not take: {name}")
+            target = folder.joinpath(*parts)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(packed.read(item))
+    library = folder / SHADER_LIBRARY
+    header = (ROOT / "satrecomp" / "port" / "librashader.h").read_text(encoding="utf-8")
+    wanted = int(re.search(r"^#define LIBRASHADER_CURRENT_ABI (\d+)$", header, re.MULTILINE).group(1))
+    import ctypes  # (only here)
+
+    try:
+        opened = ctypes.CDLL(str(library))
+        opened.libra_instance_abi_version.restype = ctypes.c_size_t
+        version = opened.libra_instance_abi_version()
+    except (OSError, AttributeError) as error:
+        raise ValueError(f"The shader library ({SHADER_LIBRARY}) does not open on this PC: {error}") from error
+    if version != wanted:
+        raise ValueError(f"The shader library ({SHADER_LIBRARY}) is interface version {version}, and the game is made for {wanted}.")
+
+
 def source_id():
     """A hash of everything in SOURCES, by name and content."""
     digest = hashlib.sha256()
@@ -323,17 +407,26 @@ def main():
                 before = json.loads(stamp.read_text(encoding="utf-8")) if stamp.is_file() else None
             except ValueError:
                 before = None
-            if not args.rebuild and before == now and marker.is_file() and exe.is_file():
+            if not args.rebuild and before == now and marker.is_file() and exe.is_file() and (exe.parent / SHADER_LIBRARY).is_file():
                 finished("Already built")
                 return 0
-            # (a setup that is cut short must never look finished, and one from other sources is not built upon)
+            # (a build from other sources is not built upon, and must not look finished)
+            if before != now:
+                marker.unlink(missing_ok=True)
+                stamp.unlink(missing_ok=True)
+            if scratch.exists():
+                shutil.rmtree(scratch)
+            gen.mkdir(parents=True)
+            # (first, and before a build from these sources is taken away: if they cannot be had, it stays as it was)
+            progress(0.02, f"Getting the shader files ({SHADER_FILES_MB} MB)")
+            shader_files = fetch_shader_files(scratch)
+            # (a setup that is cut short must never look finished)
             marker.unlink(missing_ok=True)
             stamp.unlink(missing_ok=True)
             # (with a build of before v0.1.8, made in this folder itself: its work/ and the whole of native/)
-            for folder in (scratch, region / "work", region / "native"):
+            for folder in (region / "work", region / "native"):
                 if folder.exists():
-                    shutil.rmtree(folder)
-            gen.mkdir(parents=True)
+                    shutil.rmtree(any_length(folder))
 
             python = sys.executable
             toolkit = ROOT / "satrecomp"
@@ -371,6 +464,8 @@ def main():
             # rest is deleted with the folder it was made in, when this block ends)
             exe.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(built, exe)
+            install_shader_files(shader_files, exe.parent)
+            say(f"The Scaling filter's shaders: {SHADER_LIBRARY} and shaders beside the game")
 
             progress(0.96, "Starting the game once, with no window")
             name = RECORDINGS[0][0]

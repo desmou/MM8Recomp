@@ -41,6 +41,17 @@ player's setup downloads are the `cmake-clang-v1` pack of
 and zlib, each under its own license (on Linux, with a system root of Ubuntu 22.04's C and C++ libraries). None of
 them is in this repository.
 
+The Scaling filter's shaders are drawn by [librashader](https://github.com/SnowflakePowered/librashader) 0.12.1
+(Mozilla Public License 2.0 or GPL 3.0) from presets of RetroArch's
+[slang-shaders](https://github.com/libretro/slang-shaders), each shader under the license its author gave it. Neither
+is in this repository. `release/shader_files.py` builds the library for Windows and for Linux, unchanged, and packs it
+with the eleven presets the setting names as `shader-files-1.zip`, a file of this repository's `shader-files-1`
+release; a player's setup downloads it, checks it against its SHA-256 and unpacks it beside the game. Its `Notices`
+folder, beside the game once it is set up, says what the files are made from and how, and carries their licenses:
+librashader's two, those of the Rust crates linked into it, and those of MinGW-w64's runtime and winpthreads, which
+are linked into the Windows library. Eleven of the presets' files state no license of their own; `Notices/shader-files.txt`
+lists them.
+
 The Linux launcher draws the same window with [Dear ImGui](https://github.com/ocornut/imgui) (MIT license) and the
 [Inter](https://github.com/rsms/inter) typeface (SIL Open Font License 1.1), which the packager downloads pinned by
 their SHA-256, and has SDL 3 (zlib license) and GCC's libstdc++ (GPL with the GCC Runtime Library Exception) linked
