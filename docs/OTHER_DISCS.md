@@ -68,7 +68,7 @@ NOW LOADING screen and starts again as the stage appears, and the PlayStation's 
   beside it), or **Add disc…** on the Build & updates page for each ([LAUNCHER.md](LAUNCHER.md)). The two questions
   are High-quality movies on its Graphics page and Voices on its Audio page, with Tengu Man's stage music;
   all three are kept in `settings.ini`, as the game's menu keeps them. Its `--play` takes the discs as
-  `--other-disc=DISC`, the questions as `--movies=playstation|saturn` and `--voices=english|japanese`, and Tengu Man's
+  `--other-disc=DISC`, the questions as `--movies=playstation|saturn` and `--voices=japanese|english`, and Tengu Man's
   stage music as `--tengu-music=playstation|saturn`.
 - **RecompLauncher**: the game's page has a line for each disc, High-quality movies under "Graphics", and Voices
   and Tengu Man's stage music under "Audio". Any disc may go on any of the three lines.

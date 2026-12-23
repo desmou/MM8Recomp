@@ -566,13 +566,10 @@ void RegisterVoices() {
     satrecomp::SetDiscSectorFilter(Filter);
     satrecomp::TheGame().features.push_back(
         {kJapaneseVoices, "Sound", "Voices",
-         "The language the characters speak; the text stays English. Japanese: with a Japanese disc of the game, the "
-         "spoken lines are its Japanese ones, and the movies are its Japanese cuts. The Japanese Saturn disc (Rockman 8, "
-         "T-1214G) gives all of the lines; the Japanese PlayStation disc (Rockman 8: Metal Heroes, SLPS-00630) the "
-         "scenes' lines, and with it the movies' pictures are always the PlayStation's. Add your discs on the launcher's "
-         "Build & updates page, or name them in the environment variable MM8_DISCS or in a file discs.txt beside "
-         "settings.ini (until then the voices are English). A change is heard from the next scene or movie; in the "
-         "sounds every stage shares, when the game next starts.",
+         "The language the characters speak; the text stays English. Japanese needs a Japanese disc of the game, added on the "
+         "launcher's Build & updates page (docs/OTHER_DISCS.md says how else); until then the voices are English. The "
+         "Saturn's disc has every line, the PlayStation's the scenes' lines; the movies are then in Japanese too. A change "
+         "is heard from the next scene or movie; in the sounds every stage shares, when the game next starts.",
          0,
          {"Japanese", "English"}});
 }

@@ -63,7 +63,7 @@ next scene or movie.
 | Controls | Rumble (Off, Low, Medium, High), Run-ahead, Touch controls |
 | Display | Window mode (Windowed, Fullscreen, Borderless), Window size (2x to 6x), Scaling mode (Fit, Whole pixels, Stretch), Frame rate (Original (60 fps), 120, 180 or 240 fps), Aspect ratio (Original (4:3), Widescreen (16:9, experimental), Square pixels), VSync, CRT output, CRT screen |
 | Graphics | Scaling filter (Sharp, Smooth, CRT and scanline shaders, xBRZ, ScaleFX, your own), High-quality movies |
-| Audio | Voices (English, Japanese), Tengu Man's stage music (PlayStation, Saturn) |
+| Audio | Voices (Japanese, English), Tengu Man's stage music (PlayStation, Saturn) |
 
 Window size counts times the Saturn's 240 lines, written 2x to 6x: the menu's letters have no ×,
 and the standard writes x then.

@@ -109,7 +109,7 @@ and 2.6 GB unpacked, with its own compiler and system root, so nothing from your
 - **Graphics**: Scaling filter (Sharp, Smooth, or one of RetroArch's shaders: CRT Geom, CRT Lottes, CRT Royale, CRT
   Guest, CRT Light, four kinds of scanlines, xBRZ, ScaleFX, Your own) and High-quality movies (On or Off): a
   PlayStation disc's movies in place of the Saturn's.
-- **Audio**: Voices (English or Japanese), and Tengu Man's stage music (PlayStation or Saturn)
+- **Audio**: Voices (Japanese or English), and Tengu Man's stage music (PlayStation or Saturn)
   ([OTHER_DISCS.md](OTHER_DISCS.md)). While no Japanese disc is there, the page says that Japanese needs one.
 - **Build & updates**: Build again, Set up from disc…, Choose installation folder…, the log, the Read me, the version,
   the four discs with Add disc… and Forget added, and on Windows Check for Updates… and Check for launcher updates
@@ -156,7 +156,7 @@ download the new tarball and start the program in it: it offers to update the in
        [--vsync=off|on] [--crt-output=off|tv|arcade] [--crt-screen=auto|main|second|third|fourth]
        [--rumble=off|low|medium|high] [--run-ahead=off|1|2] [--touch-controls=automatic|on|off]
        [--scaling-filter=sharp|smooth|crt-geom|crt-lottes|crt-royale|crt-guest|crt-light|scanlines-light|scanlines-strong|scanlines-ossc|scanlines-dark|xbrz|scalefx|your-own]
-       [--movies=playstation|saturn] [--voices=english|japanese] [--tengu-music=playstation|saturn]
+       [--movies=playstation|saturn] [--voices=japanese|english] [--tengu-music=playstation|saturn]
 --verify [--game=DISC] [--other-disc=DISC ...]
 ```
 
